@@ -1,0 +1,23 @@
+{
+  "praesentation": "pq-formel",
+  "titel": "Quadratische Gleichungen lösen (pq-Formel)",
+  "clips": {
+    "1-0": {
+      "datei": "1.mp4",
+      "von": 0.51,
+      "bis": 21.92,
+      "stand": 1795991484603
+    }
+  },
+  "seiten": {
+    "1": {
+      "datei": "1.mp4",
+      "grenzen": [
+        0.51,
+        21.92
+      ],
+      "dauer": 23.51,
+      "stand": 1795991484603
+    }
+  }
+}
