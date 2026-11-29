@@ -51,7 +51,14 @@ svg.i { width: 20px; height: 20px; flex: none; }
 .zaehler { position: absolute; inset: 0; display: grid; place-items: center; font-size: 140px; font-weight: 800; color: #fff; text-shadow: 0 4px 30px rgba(0,0,0,.5); background: rgba(0,0,0,.25); }
 .hilfe::before, .hilfe::after { content: ""; position: absolute; top: 6%; bottom: 6%; width: 2px; background: rgba(255,255,255,.25); pointer-events: none; }
 .hilfe::before { left: 10%; } .hilfe::after { right: 10%; }
-.wechsel { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; display: grid; place-items: center; }
+/* Kamerawahl (z. B. am Mac: eingebaute Kamera statt iPhone-Integrationskamera) */
+.kamwahl { position: absolute; right: 12px; top: 12px; max-width: calc(100% - 24px); height: 38px; padding: 0 30px 0 12px; border: 0; border-radius: 19px; background: rgba(0,0,0,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center; color: #fff; font: inherit; font-size: 14px; font-weight: 700; -webkit-appearance: none; appearance: none; text-overflow: ellipsis; }
+.kamwahl option { color: #000; }
+/* iPhone/iPad: Umschalter Vorne | Hinten */
+.richtung { position: absolute; right: 12px; top: 12px; display: flex; padding: 3px; border-radius: 22px; background: rgba(0,0,0,.55); }
+.richtung button { height: 38px; padding: 0 16px; border: 0; border-radius: 19px; background: transparent; color: #fff; font: inherit; font-size: 15px; font-weight: 700; }
+.richtung button.an { background: #fff; color: #111; }
+.richtung[hidden] { display: none; }
 .schild { position: absolute; left: 12px; bottom: 12px; padding: 5px 11px; border-radius: 10px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; font-weight: 700; }
 
 /* ---------- rechte Seite: Texte des Reiters und Bedienung ---------- */
@@ -151,7 +158,10 @@ svg.i { width: 20px; height: 20px; flex: none; }
     <div class="kamera hilfe" id="kamera">
       <canvas id="vorschau" width="720" height="720"></canvas>
       <video id="ansehen" playsinline muted hidden></video>
-      <button class="wechsel" id="bWechsel" type="button" title="Kamera wechseln"><svg class="i"><use href="#i-kamera"/></svg></button>
+      <select class="kamwahl" id="kamWahl" title="Kamera wählen" aria-label="Kamera wählen" hidden></select>
+      <div class="richtung" id="richtung" role="group" aria-label="Kamera wählen" hidden>
+        <button type="button" data-r="user">Vorne</button><button type="button" data-r="environment">Hinten</button>
+      </div>
       <div class="rec" id="rec" hidden><i></i><span id="recZeit">0:00</span></div>
       <div class="zaehler" id="zaehler" hidden>3</div>
       <div class="schild" id="schild" hidden>So sehen es die Schüler</div>
@@ -190,6 +200,8 @@ const ZIEL = 720, RATE = 1500000;      /* Ausgabe 720 × 720 px, etwa 1,5 Mbit/s
 const FARBEN = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7', '--s8'];
 const TEST = /[?&]test\b/.test(location.search);
 const sp = { get: k => { try { return localStorage.getItem('rwbauf-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('rwbauf-' + k, v); } catch (e) {} } };
+let strom = null, testbild = false, kameras = [];
+const touch = matchMedia('(hover: none)').matches;   /* iPhone/iPad: Vorne | Hinten, Mac: Auswahlliste */
 let repo = sp.get('repo') || 'OlafKott/rwb-gebaerden', token = sp.get('token') || '';
 const pagesBasis = () => { const [o, r] = repo.split('/'); return 'https://' + o.toLowerCase() + '.github.io/' + r + '/'; };
 const zahl = (v, d = 1) => (+v).toFixed(d).replace('.', ',');
@@ -290,7 +302,7 @@ function setzeModus(m) {
   modus = m; const p = $('#panel'); p.classList.toggle('nimmt', m === 'nimmt' || m === 'zaehlt'); p.classList.toggle('bearbeitet', m === 'bearbeiten');
   $('#zeitleiste').hidden = m !== 'bearbeiten'; $('#zeitHinweis').hidden = m !== 'bearbeiten';
   const av = $('#ansehen'); av.hidden = m !== 'bearbeiten'; $('#vorschau').hidden = m === 'bearbeiten'; $('#schild').hidden = m !== 'bearbeiten';
-  $('#bWechsel').hidden = m !== 'bereit'; $('#kamera').classList.toggle('hilfe', m !== 'bearbeiten');
+  zeigeKameras(); $('#kamera').classList.toggle('hilfe', m !== 'bearbeiten');
   if (m !== 'bearbeiten') { av.pause(); }
   zeigeTexte(); zeigeBedienung();
   if (m === 'bearbeiten') zeichneLeiste();
@@ -324,18 +336,60 @@ function zeigeBedienung() {
 /* ================= Kamera ================= */
 const cv = $('#vorschau'), g = cv.getContext('2d'), cam = document.createElement('video');
 cam.muted = true; cam.playsInline = true; cam.setAttribute('playsinline', '');
-let strom = null, vorne = true, testbild = false;
-async function kameraStart() {
+/* Kamerawahl: Am Mac bietet macOS ein iPhone in der Nähe als „Integrationskamera“ an, und der Browser
+   nimmt es manchmal als Standard. Darum: gewählte Kamera merken, sonst am Mac die eingebaute Kamera bevorzugen. */
+const istHandy = l => /iphone|ipad|continuity|integrationskamera|desk view|schreibtisch/i.test(l || '');
+const istEingebaut = l => /facetime|built-?in|integriert|eingebaut|internal/i.test(l || '');
+const BASIS = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+function aktuelleId() { const t = strom && strom.getVideoTracks()[0]; return t && t.readyState === 'live' ? (t.getSettings().deviceId || '') : ''; }
+function aktuelleRichtung() { const t = strom && strom.getVideoTracks()[0], s = t && t.getSettings ? t.getSettings() : {}; return s.facingMode || (t && /back|rück|hinten/i.test(t.label) ? 'environment' : 'user'); }
+async function holeKameras() { try { kameras = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) { kameras = []; } }
+function zeigeKameras() {
+  const sel = $('#kamWahl'), ri = $('#richtung'), sichtbar = modus === 'bereit' && !!strom && kameras.length > 1;
+  if (touch) {   /* iPhone/iPad: zwei große Knöpfe Vorne | Hinten */
+    sel.hidden = true; ri.hidden = !sichtbar; const r = aktuelleRichtung();
+    ri.querySelectorAll('button').forEach(b => { b.classList.toggle('an', b.dataset.r === r); b.setAttribute('aria-pressed', b.dataset.r === r); });
+    return;
+  }
+  ri.hidden = true; sel.innerHTML = '';
+  kameras.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || ('Kamera ' + (i + 1)); sel.appendChild(o); });
+  sel.value = aktuelleId(); sel.hidden = !sichtbar;
+}
+async function oeffne_(c) {
   if (strom) strom.getTracks().forEach(t => t.stop());
+  strom = await navigator.mediaDevices.getUserMedia({ audio: false, video: c }); cam.srcObject = strom; await cam.play();
+}
+async function kameraStart(wunsch) {
   try {
-    strom = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: vorne ? 'user' : 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } });
-    cam.srcObject = strom; await cam.play(); testbild = false;
+    if (touch) {   /* iPhone/iPad: Frontkamera oder Hauptkamera (hinten); die Wahl wird gemerkt */
+      const r = wunsch === 'user' || wunsch === 'environment' ? wunsch : (sp.get('richtung') || 'user');
+      try { await oeffne_({ ...BASIS, facingMode: { exact: r } }); } catch (e) { await oeffne_({ ...BASIS, facingMode: r }); }
+      sp.set('richtung', aktuelleRichtung());
+    } else {
+      const bewusst = typeof wunsch === 'string' || !!sp.get('kamera');   /* selbst gewählt (jetzt oder früher) */
+      let id = typeof wunsch === 'string' ? wunsch : (sp.get('kamera') || '');
+      if (!id) {   /* Zugriff schon erlaubt? Dann direkt die eingebaute Kamera nehmen, ohne das iPhone einzuschalten */
+        await holeKameras(); const e = kameras.find(d => istEingebaut(d.label)) || kameras.find(d => d.label && !istHandy(d.label)); if (e && e.deviceId) id = e.deviceId;
+      }
+      let offen = false;
+      if (id) { try { await oeffne_({ ...BASIS, deviceId: { exact: id } }); offen = true; } catch (e) { /* Kamera nicht mehr da: neu wählen */ } }
+      if (!offen) await oeffne_(BASIS);
+      await holeKameras();
+      if (!(bewusst && offen) && istHandy(strom.getVideoTracks()[0].label)) {   /* doch das iPhone erwischt: auf die eingebaute Kamera wechseln */
+        const e = kameras.find(d => istEingebaut(d.label)) || kameras.find(d => !istHandy(d.label)); if (e) await oeffne_({ ...BASIS, deviceId: { exact: e.deviceId } });
+      }
+      sp.set('kamera', aktuelleId());
+    }
+    await holeKameras(); testbild = false;
   } catch (e) {
     if (!TEST) { $('#startKamera').hidden = false; $('#startText').textContent = 'Kein Zugriff auf die Kamera (' + (e.name || e) + '). Bitte den Kamerazugriff für diese Seite im Browser erlauben.'; return false; }
-    testbild = true;
+    testbild = true; strom = null;
   }
-  $('#startKamera').hidden = true; cv.classList.toggle('spiegel', vorne && !testbild); return true;
+  zeigeKameras();
+  /* Vorschau spiegeln, wenn die Kamera zur Person zeigt (wie ein Spiegel). Die Aufnahme bleibt ungespiegelt. */
+  $('#startKamera').hidden = true; cv.classList.toggle('spiegel', !testbild && aktuelleRichtung() === 'user'); return true;
 }
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', async () => { await holeKameras(); zeigeKameras(); });
 (function male() {   /* die Mitte als Quadrat; die Aufnahme ist nicht gespiegelt (so sehen es die Schüler) */
   if (testbild) {
     const t = performance.now() / 1000, a = Math.sin(t * 3) * 60; g.fillStyle = '#e9e4da'; g.fillRect(0, 0, ZIEL, ZIEL);
@@ -489,7 +543,8 @@ async function alleHochladen() {
 /* ================= Bedienung ================= */
 const stimme = new Audio();
 $('#bKamera').addEventListener('click', kameraStart);
-$('#bWechsel').addEventListener('click', () => { vorne = !vorne; kameraStart(); });
+$('#kamWahl').addEventListener('change', e => kameraStart(e.target.value));
+$('#richtung').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.r !== aktuelleRichtung()) kameraStart(b.dataset.r); });
 $('#bAlle').addEventListener('click', alleHochladen);
 $('#wahl').addEventListener('change', e => { if (modus === 'nimmt') return; ladePraes(+e.target.value); });
 $('#bEinst').addEventListener('click', () => { $('#eRepo').value = repo; $('#eToken').value = token; $('#einst').hidden = false; });
