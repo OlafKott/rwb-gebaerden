@@ -1,0 +1,188 @@
+[
+   {
+      "id" : "1-0",
+      "seite" : "Start",
+      "text" : "Hallo! Schön, dass du da bist. Heute lösen wir zusammen eine quadratische Gleichung. Dafür nehmen wir die p-q-Formel. Nimm dein Heft und einen Stift. Dann geht's los!",
+      "untertitel" : "Hallo! Schön, dass du da bist. Heute lösen wir zusammen eine quadratische Gleichung. Dafür nehmen wir die pq-Formel. Nimm dein Heft und einen Stift. Dann geht’s los!"
+   },
+   {
+      "id" : "2-0",
+      "seite" : "Der Plan",
+      "text" : "Das ist unsere Gleichung: zwei x Quadrat minus vier x gleich sechzehn. Wir suchen x. Welche Zahlen passen für x?",
+      "untertitel" : "Das ist unsere Gleichung: <span class=\"m\">2<i>x</i>² − 4<i>x</i> = 16</span>. Wir suchen <i>x</i>. Welche Zahlen passen für <i>x</i>?"
+   },
+   {
+      "id" : "2-1",
+      "seite" : "Der Plan",
+      "text" : "Wir gehen in drei Schritten vor. Erster Schritt: Wir bringen die Gleichung in die Normalform.",
+      "untertitel" : "Wir gehen in drei Schritten vor. Erster Schritt: Wir bringen die Gleichung in die Normalform."
+   },
+   {
+      "id" : "2-2",
+      "seite" : "Der Plan",
+      "text" : "Zweiter Schritt: Wir lesen zwei Zahlen ab. Sie heißen p und q.",
+      "untertitel" : "Zweiter Schritt: Wir lesen zwei Zahlen ab. Sie heißen <i>p</i> und <i>q</i>."
+   },
+   {
+      "id" : "2-3",
+      "seite" : "Der Plan",
+      "text" : "Dritter Schritt: Wir setzen p und q in die p-q-Formel ein. Dann rechnen wir aus. So finden wir die Lösungen.",
+      "untertitel" : "Dritter Schritt: Wir setzen <i>p</i> und <i>q</i> in die pq-Formel ein. Dann rechnen wir aus. So finden wir die Lösungen."
+   },
+   {
+      "id" : "3-0",
+      "seite" : "Normalform",
+      "text" : "Die Normalform sieht so aus: x Quadrat plus p x plus q gleich null. Zwei Dinge sind wichtig: Rechts steht eine Null. Und vor x Quadrat steht keine Zahl.",
+      "untertitel" : "Die Normalform sieht so aus: <span class=\"m\"><i>x</i>² + <i>p</i><i>x</i> + <i>q</i> = 0</span>. Zwei Dinge sind wichtig: Rechts steht eine Null. Und vor <span class=\"m\"><i>x</i>²</span> steht keine Zahl."
+   },
+   {
+      "id" : "3-1",
+      "seite" : "Normalform",
+      "text" : "Bei uns steht rechts noch sechzehn. Die soll weg. Also rechnen wir auf beiden Seiten minus sechzehn.",
+      "untertitel" : "Bei uns steht rechts noch 16. Die soll weg. Also rechnen wir auf beiden Seiten minus 16."
+   },
+   {
+      "id" : "3-2",
+      "seite" : "Normalform",
+      "text" : "Jetzt steht rechts eine Null. Das erste Ziel ist geschafft!",
+      "untertitel" : "Jetzt steht rechts eine Null. Das erste Ziel ist geschafft!"
+   },
+   {
+      "id" : "3-3",
+      "seite" : "Normalform",
+      "text" : "Vor x Quadrat steht noch eine Zwei. Die stört. Also teilen wir alles durch zwei. Wirklich jede Zahl!",
+      "untertitel" : "Vor <span class=\"m\"><i>x</i>²</span> steht noch eine 2. Die stört. Also teilen wir alles durch 2. Wirklich jede Zahl!"
+   },
+   {
+      "id" : "3-4",
+      "seite" : "Normalform",
+      "text" : "Zwei x Quadrat geteilt durch zwei ist x Quadrat. Minus vier x geteilt durch zwei ist minus zwei x. Und minus sechzehn geteilt durch zwei ist minus acht. Fertig ist die Normalform!",
+      "untertitel" : "<span class=\"m\">2<i>x</i>²</span> geteilt durch 2 ist <span class=\"m\"><i>x</i>²</span>. <span class=\"m\">−4<i>x</i></span> geteilt durch 2 ist <span class=\"m\">−2<i>x</i></span>. Und −16 geteilt durch 2 ist −8. Fertig ist die Normalform!"
+   },
+   {
+      "id" : "4-0",
+      "seite" : "p und q",
+      "text" : "Jetzt vergleichen wir. Oben steht die Normalform. Unten steht unsere Gleichung.",
+      "untertitel" : "Jetzt vergleichen wir. Oben steht die Normalform. Unten steht unsere Gleichung."
+   },
+   {
+      "id" : "4-1",
+      "seite" : "p und q",
+      "text" : "p ist die Zahl vor dem x. Bei uns steht dort minus zwei. Also ist p gleich minus zwei.",
+      "untertitel" : "<i>p</i> ist die Zahl vor dem <i>x</i>. Bei uns steht dort −2. Also ist <span class=\"m\"><i>p</i> = −2</span>."
+   },
+   {
+      "id" : "4-2",
+      "seite" : "p und q",
+      "text" : "q ist die Zahl ohne x. Bei uns ist das minus acht. Also ist q gleich minus acht.",
+      "untertitel" : "<i>q</i> ist die Zahl ohne <i>x</i>. Bei uns ist das −8. Also ist <span class=\"m\"><i>q</i> = −8</span>."
+   },
+   {
+      "id" : "4-3",
+      "seite" : "p und q",
+      "text" : "Ganz wichtig: Das Vorzeichen gehört immer dazu. Ein Minus nimmst du mit!",
+      "untertitel" : "Ganz wichtig: Das Vorzeichen gehört immer dazu. Ein Minus nimmst du mit!"
+   },
+   {
+      "id" : "5-0",
+      "seite" : "pq-Formel",
+      "text" : "Hier ist die p-q-Formel. Sie sieht schwierig aus. Aber keine Sorge: Wir setzen nur zwei Zahlen ein.",
+      "untertitel" : "Hier ist die pq-Formel. Sie sieht schwierig aus. Aber keine Sorge: Wir setzen nur zwei Zahlen ein."
+   },
+   {
+      "id" : "5-1",
+      "seite" : "pq-Formel",
+      "text" : "Für p setzen wir minus zwei ein. Für q setzen wir minus acht ein. Wichtig: Negative Zahlen schreibst du in Klammern!",
+      "untertitel" : "Für <i>p</i> setzen wir −2 ein. Für <i>q</i> setzen wir −8 ein. Wichtig: Negative Zahlen schreibst du in Klammern!"
+   },
+   {
+      "id" : "5-2",
+      "seite" : "pq-Formel",
+      "text" : "Jetzt rechnen wir aus. Vorne rechnen wir zuerst: minus zwei geteilt durch zwei. Das ist minus eins. Davor steht noch ein Minus. Minus und minus ergibt plus. Also eins.",
+      "untertitel" : "Jetzt rechnen wir aus. Vorne rechnen wir zuerst: −2 geteilt durch 2. Das ist −1. Davor steht noch ein Minus. Minus und minus ergibt plus. Also 1."
+   },
+   {
+      "id" : "5-3",
+      "seite" : "pq-Formel",
+      "text" : "Unter der Wurzel: minus zwei geteilt durch zwei ist wieder minus eins. Zum Quadrat ist das eins. Und minus, minus acht ist plus acht.",
+      "untertitel" : "Unter der Wurzel: −2 geteilt durch 2 ist wieder −1. Zum Quadrat ist das 1. Und minus −8 ist plus 8."
+   },
+   {
+      "id" : "5-4",
+      "seite" : "pq-Formel",
+      "text" : "Wir schreiben auf, was wir haben: eins plus minus Wurzel aus eins plus acht.",
+      "untertitel" : "Wir schreiben auf, was wir haben: <span class=\"m\">1 ± <span class=\"rt\">1 + 8</span></span>."
+   },
+   {
+      "id" : "5-5",
+      "seite" : "pq-Formel",
+      "text" : "Eins plus acht ist neun. Unter der Wurzel steht jetzt nur noch neun.",
+      "untertitel" : "1 + 8 ist 9. Unter der Wurzel steht jetzt nur noch 9."
+   },
+   {
+      "id" : "5-6",
+      "seite" : "pq-Formel",
+      "text" : "Die Wurzel aus neun ist drei. Übrig bleibt: eins plus minus drei.",
+      "untertitel" : "Die Wurzel aus 9 ist 3. Übrig bleibt: <span class=\"m\">1 ± 3</span>."
+   },
+   {
+      "id" : "6-0",
+      "seite" : "Lösungen",
+      "text" : "Plus minus heißt: Wir rechnen zweimal. Einmal mit plus. Und einmal mit minus.",
+      "untertitel" : "Plus minus heißt: Wir rechnen zweimal. Einmal mit plus. Und einmal mit minus."
+   },
+   {
+      "id" : "6-1",
+      "seite" : "Lösungen",
+      "text" : "Mit plus: eins plus drei ist vier. Das ist die erste Lösung.",
+      "untertitel" : "Mit plus: <span class=\"m\">1 + 3 = 4</span>. Das ist die erste Lösung."
+   },
+   {
+      "id" : "6-2",
+      "seite" : "Lösungen",
+      "text" : "Mit minus: eins minus drei ist minus zwei. Das ist die zweite Lösung. Das Zeichen in der Mitte bedeutet: oder.",
+      "untertitel" : "Mit minus: <span class=\"m\">1 − 3 = −2</span>. Das ist die zweite Lösung. Das Zeichen <span class=\"m\">∨</span> bedeutet: oder."
+   },
+   {
+      "id" : "6-3",
+      "seite" : "Lösungen",
+      "text" : "Schau auf das Bild. Die Parabel schneidet die x-Achse genau bei minus zwei und bei vier.",
+      "untertitel" : "Schau auf das Bild. Die Parabel schneidet die <i>x</i>-Achse genau bei −2 und bei 4."
+   },
+   {
+      "id" : "6-4",
+      "seite" : "Lösungen",
+      "text" : "Zum Schluss die Probe. Wir setzen vier in die Aufgabe ein: zwei mal vier Quadrat, minus vier mal vier. Das ist zweiunddreißig minus sechzehn, also sechzehn. Stimmt!",
+      "untertitel" : "Zum Schluss die Probe. Wir setzen 4 in die Aufgabe ein: <span class=\"m\">2 · 4² − 4 · 4</span>. Das ist 32 − 16, also 16. Stimmt!"
+   },
+   {
+      "id" : "6-5",
+      "seite" : "Lösungen",
+      "text" : "Mit minus zwei klappt es auch: acht plus acht ist sechzehn. Beide Lösungen sind richtig.",
+      "untertitel" : "Mit −2 klappt es auch: <span class=\"m\">8 + 8 = 16</span>. Beide Lösungen sind richtig."
+   },
+   {
+      "id" : "7-0",
+      "seite" : "Jetzt du",
+      "text" : "Jetzt bist du dran! Die Gleichung steht schon in der Normalform. Lies p und q ab. Dann fülle die Lücken aus. Lass dir ruhig Zeit.",
+      "untertitel" : "Jetzt bist du dran! Die Gleichung steht schon in der Normalform. Lies <i>p</i> und <i>q</i> ab. Dann fülle die Lücken aus. Lass dir ruhig Zeit."
+   },
+   {
+      "id" : "7-1",
+      "seite" : "Jetzt du",
+      "text" : "Geschafft! Die Lösungen sind minus eins und minus fünf.",
+      "untertitel" : "Geschafft! Die Lösungen sind −1 und −5."
+   },
+   {
+      "id" : "8-0",
+      "seite" : "Merke",
+      "text" : "Das Wichtigste noch einmal: Normalform, p und q ablesen, einsetzen. Schreib den Merke-Kasten in dein Heft.",
+      "untertitel" : "Das Wichtigste noch einmal: Normalform, <i>p</i> und <i>q</i> ablesen, einsetzen. Schreib den Merke-Kasten in dein Heft."
+   },
+   {
+      "id" : "8-1",
+      "seite" : "Merke",
+      "text" : "Jetzt kannst du üben. Mach das Arbeitsblatt. Viel Erfolg! Du schaffst das.",
+      "untertitel" : "Jetzt kannst du üben. Mach das Arbeitsblatt. Viel Erfolg! Du schaffst das."
+   }
+]
