@@ -81,6 +81,14 @@ svg.i { width: 20px; height: 20px; flex: none; }
 .bearbeitet .st { cursor: pointer; }
 .bearbeitet .st:hover { box-shadow: inset 0 0 0 1.5px var(--grau3); }
 .bearbeitet .st.spielt { box-shadow: inset 0 0 0 2.5px var(--fs); }
+/* Zeitbalken: so lange wird der Text ungefähr gesprochen (nur Orientierung) */
+.st .balken { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: rgba(200,0,70,.14); overflow: hidden; display: none; margin-top: 2px; }
+.nimmt .st.jetzt .balken { display: block; }
+.st .balken i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--rwb); }
+.st.voll .balken i { background: var(--gruen); }
+.st .dz { margin-left: 2px; }
+.nimmt .st.jetzt .dz { color: var(--rwb); } .nimmt .st.jetzt.voll .dz { color: var(--gruen); }
+.nimmt .texte { cursor: pointer; }
 
 /* Zeitleiste: Abschnitte je Text, Griffe zum Verschieben */
 .leiste-zeit { position: relative; height: 54px; flex: none; margin: 4px 14px 0; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -103,7 +111,7 @@ svg.i { width: 20px; height: 20px; flex: none; }
 .meldung { min-height: 18px; font-size: 14px; font-weight: 700; flex: none; }
 .meldung.gut { color: var(--gruen); } .meldung.schlecht { color: var(--rot); } .meldung.info { color: var(--grau1); }
 .tasten { font-size: 12.5px; color: var(--grau2); }
-@media (hover: none) { .tasten { display: none; } }   /* Tastenhinweise nur am Mac / PC */
+.tasten.touch { font-size: 14px; font-weight: 700; color: var(--grau1); }
 
 /* Einstellungen */
 .fenster { position: fixed; inset: 0; z-index: 20; background: rgba(27,28,32,.5); display: grid; place-items: center; padding: 14px; }
@@ -237,16 +245,23 @@ async function ladeListe() {
   const z = +sp.get('praes') || 0; if (liste[z]) sel.value = z;
   if (liste.length) await ladePraes(+sel.value);
 }
+/* Sprechzeit je Text: echte Länge der Vertonung, sonst geschätzt (ca. 2,3 Wörter pro Sekunde plus kurze Pausen an Satzenden) */
+function sprechzeit(x) {
+  if (!x.dauer) { const t = String(x.sprech || '').replace(/<[^>]+>/g, ' '), w = t.split(/\s+/).filter(Boolean).length, saetze = (t.match(/[.!?:](\s|$)/g) || []).length; x.dauer = Math.max(2, w / 2.3 + saetze * 0.35); }
+  if (x.ton) { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { if (isFinite(a.duration) && a.duration > 0) { x.dauer = a.duration; if (modus !== 'nimmt') zeigeZeiten(); } }; a.src = x.ton; }
+}
+function zeigeZeiten() { const sei = seiten[s]; if (!sei) return; document.querySelectorAll('#texte .st').forEach((d, k) => { const x = sei.st[k], z = d.querySelector('.dz'); if (x && z) z.textContent = '≈ ' + Math.round(x.dauer) + ' s'; }); }
 async function ladePraes(k) {
   praes = liste[k]; if (!praes) return; sp.set('praes', k);
   try {
     const url = new URL(praes.url, TEST ? location.href : pagesBasis()).href, txt = await holeText(url);
     const roh = [];
-    if (/\.json(\?|$)/.test(praes.url)) JSON.parse(txt).forEach(x => { const [p, j] = x.id.split('-').map(Number); roh.push({ key: x.id, p, j, tab: x.seite || '', html: x.untertitel || x.text, ton: null }); });
+    if (/\.json(\?|$)/.test(praes.url)) JSON.parse(txt).forEach(x => { const [p, j] = x.id.split('-').map(Number); roh.push({ key: x.id, p, j, tab: x.seite || '', html: x.untertitel || x.text, sprech: x.text || '', dauer: x.dauer || 0, ton: null }); });
     else {
       const doc = new DOMParser().parseFromString(txt, 'text/html'), m = txt.match(/window\.AUDIO = (\{[\s\S]*?\});\n/); let audio = {}; try { audio = m ? JSON.parse(m[1]) : {}; } catch (e) {}
-      doc.querySelectorAll('section.seite').forEach((sec, i) => sec.querySelectorAll('.ton > p').forEach((q, j) => roh.push({ key: (i + 1) + '-' + j, p: i + 1, j, tab: sec.dataset.tab || '', html: q.innerHTML.trim(), ton: audio[(i + 1) + '-' + j] || null })));
+      doc.querySelectorAll('section.seite').forEach((sec, i) => sec.querySelectorAll('.ton > p').forEach((q, j) => roh.push({ key: (i + 1) + '-' + j, p: i + 1, j, tab: sec.dataset.tab || '', html: q.innerHTML.trim(), sprech: q.dataset.tts || q.textContent, dauer: 0, ton: audio[(i + 1) + '-' + j] || null })));
     }
+    roh.forEach(sprechzeit);
     seiten = []; roh.forEach(x => { let sei = seiten.find(y => y.nr === x.p); if (!sei) { sei = { nr: x.p, tab: x.tab, st: [] }; seiten.push(sei); } sei.st.push(x); });
     seiten.sort((a, b) => a.nr - b.nr);
     await ladeRemote(); await ladeLokal();
@@ -292,7 +307,8 @@ function zeigeTexte() {
   const sei = seiten[s]; if (!sei) return; const box = $('#texte'); box.innerHTML = '';
   sei.st.forEach((x, k) => {
     const d = document.createElement('div'); d.className = 'st'; d.style.setProperty('--fs', 'var(' + FARBEN[k % FARBEN.length] + ')');
-    d.innerHTML = '<span class="n">' + (k + 1) + '</span><span class="tx"></span><span class="zeit"></span>';
+    d.innerHTML = '<span class="n">' + (k + 1) + '</span><span class="tx"></span><span class="zeit"><span class="dz" title="So lange wird der Text ungefähr gesprochen"></span></span><span class="balken"><i></i></span>';
+    d.querySelector('.dz').textContent = '≈ ' + Math.round(x.dauer || 0) + ' s';
     d.querySelector('.tx').innerHTML = x.html;
     if (x.ton) { const b = document.createElement('button'); b.className = 'ton'; b.type = 'button'; b.title = 'Stimme anhören'; b.innerHTML = icon('ton'); b.addEventListener('click', e => { e.stopPropagation(); stimme.src = x.ton; stimme.play().catch(() => {}); }); d.querySelector('.zeit').appendChild(b); }
     d.addEventListener('click', () => { if (modus === 'bearbeiten') spieleAbschnitt(k); });
@@ -317,15 +333,16 @@ function zeigeBedienung() {
   if (modus === 'bereit') {
     if (z !== 'offen') knopf('Bearbeiten', 'stift', '', bearbeiten);
     luecke();
-    const t = document.createElement('span'); t.className = 'tasten'; t.textContent = 'Am Mac: Leertaste'; b.appendChild(t);
+    if (!touch) { const t = document.createElement('span'); t.className = 'tasten'; t.textContent = 'Leertaste'; b.appendChild(t); }
     knopf(z === 'offen' ? 'Aufnehmen' : 'Neu aufnehmen', 'rec', 'haupt gross', aufnehmen, 'bAuf');
   } else if (modus === 'zaehlt') {
     luecke(); knopf('Abbrechen', '', '', abbrechen);
   } else if (modus === 'nimmt') {
     knopf('Stopp', 'stopp', 'dunkel', stoppen);
     luecke();
-    const t = document.createElement('span'); t.className = 'tasten'; t.textContent = 'Leertaste: weiter · Enter: Stopp'; b.appendChild(t);
     const letzter = aktiv >= sei.st.length - 1;
+    const t = document.createElement('span'); t.className = 'tasten' + (touch ? ' touch' : '');
+    t.textContent = touch ? (letzter ? 'Letzter Text – dann „Fertig“' : 'Auf die Texte tippen: weiter') : 'Leertaste oder →: weiter · ←: zurück · Enter: Stopp'; b.appendChild(t);
     knopf(letzter ? 'Fertig' : 'Weiter zu Text ' + (aktiv + 2), letzter ? 'stopp' : 'weiter', 'haupt gross', letzter ? stoppen : weiterText, 'bWeiter');
   } else if (modus === 'bearbeiten') {
     knopf('Zurück', 'zurueck', '', () => { if (geaendert && !confirm('Änderungen verwerfen?')) return; oeffne(s); });
@@ -422,8 +439,18 @@ async function aufnehmen() {
   uhr = setInterval(() => { const q = (performance.now() - t0) / 1000; $('#recZeit').textContent = Math.floor(q / 60) + ':' + String(Math.floor(q % 60)).padStart(2, '0'); }, 250);
 }
 function abbrechen() { abbruch = true; }
-function markiereText() { document.querySelectorAll('#texte .st').forEach((d, k) => { d.classList.toggle('jetzt', k === aktiv); d.classList.toggle('fertig', k < aktiv); }); const j = document.querySelectorAll('#texte .st')[aktiv]; if (j) j.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+function markiereText() {
+  document.querySelectorAll('#texte .st').forEach((d, k) => {
+    d.classList.toggle('jetzt', k === aktiv); d.classList.toggle('fertig', k < aktiv);
+    const i = d.querySelector('.balken i'); if (!i) return; i.ontransitionend = null; i.style.transition = 'none'; i.style.width = '0'; d.classList.remove('voll');
+    if (k === aktiv && modus === 'nimmt') {   /* Balken läuft in der Sprechzeit voll und wird dann grün – länger gebärden ist in Ordnung */
+      const x = seiten[s].st[k]; void i.offsetWidth; i.style.transition = 'width ' + x.dauer.toFixed(2) + 's linear'; i.style.width = '100%';
+      i.ontransitionend = () => d.classList.add('voll');
+    }
+  });
+  const j = document.querySelectorAll('#texte .st')[aktiv]; if (j) j.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 function weiterText() { if (modus !== 'nimmt' || aktiv >= seiten[s].st.length - 1) return; marken.push((performance.now() - t0) / 1000); aktiv++; markiereText(); zeigeBedienung(); }
+function zurueckText() { if (modus !== 'nimmt' || aktiv === 0) return; marken.pop(); aktiv--; markiereText(); zeigeBedienung(); }   /* zu früh weiter? einen Text zurück */
 function stoppen() { if (modus !== 'nimmt') return; dauer = (performance.now() - t0) / 1000; clearInterval(uhr); $('#rec').hidden = true; if (rec && rec.state !== 'inactive') rec.stop(); }
 async function fertig() {
   const typ = (rec.mimeType || (teile[0] && teile[0].type) || 'video/mp4').split(';')[0], blob = new Blob(teile, { type: typ }), sei = seiten[s];
@@ -573,9 +600,12 @@ $('#eOk').addEventListener('click', async () => {
   repo = r2; token = t2; sp.set('repo', repo); sp.set('token', token);
   eStatus('gut', '✓ Schlüssel passt.'); setTimeout(() => { $('#einst').hidden = true; }, 900); ladeListe();
 });
-document.addEventListener('keydown', e => {   /* Mac: Leertaste = Aufnehmen bzw. Weiter, Enter/Esc = Stopp */
+/* iPhone/iPad: Während der Aufnahme auf die Texte tippen = weiter (beim letzten Text nicht, damit nichts versehentlich endet) */
+$('#texte').addEventListener('click', e => { if (modus === 'nimmt' && !e.target.closest('button')) weiterText(); });
+document.addEventListener('keydown', e => {   /* Leertaste, →, ↓, Bild↓ (auch Presenter/Fußpedal) = Aufnehmen bzw. Weiter; ←, ↑, Bild↑ = zurück; Enter/Esc = Stopp */
   if (e.target.closest('input, select, textarea') || !$('#einst').hidden) return;
-  if (e.key === ' ') { e.preventDefault(); if (modus === 'bereit') aufnehmen(); else if (modus === 'nimmt') { aktiv >= seiten[s].st.length - 1 ? stoppen() : weiterText(); } else if (modus === 'bearbeiten') { const av = $('#ansehen'); av.paused ? spieleAbschnitt(-1) : av.pause(); } }
+  if (modus === 'nimmt' && ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); zurueckText(); return; }
+  if (e.key === ' ' || (modus === 'nimmt' && ['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) || (modus === 'bereit' && e.key === 'PageDown')) { e.preventDefault(); if (modus === 'bereit') aufnehmen(); else if (modus === 'nimmt') { aktiv >= seiten[s].st.length - 1 ? stoppen() : weiterText(); } else if (modus === 'bearbeiten') { const av = $('#ansehen'); av.paused ? spieleAbschnitt(-1) : av.pause(); } }
   else if ((e.key === 'Enter' || e.key === 'Escape') && modus === 'nimmt') { e.preventDefault(); stoppen(); }
   else if (e.key === 'Escape' && modus === 'zaehlt') abbrechen();
 });
