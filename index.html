@@ -112,6 +112,8 @@ svg.i { width: 20px; height: 20px; flex: none; }
 .blatt label { display: block; font-size: 13px; font-weight: 700; color: var(--grau1); margin: 10px 0 4px; }
 .blatt input { width: 100%; height: 42px; border: 0; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 16px; background: var(--flaeche); box-shadow: inset 0 0 0 1.5px var(--linie); }
 .blatt .bedien { margin-top: 16px; justify-content: flex-end; }
+.blatt .estatus { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-weight: 700; color: #1b1c20; background: var(--flaeche); }
+.blatt .estatus.gut { background: #dff3e4; color: #145c2a; } .blatt .estatus.schlecht { background: #fbe1e1; color: #8a1c1c; }
 
 /* iPad hochkant, schmale Fenster am Mac: Kamera oben, Texte darunter */
 @media (orientation: portrait), (max-aspect-ratio: 1/1) {
@@ -187,6 +189,7 @@ svg.i { width: 20px; height: 20px; flex: none; }
     <input id="eRepo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="OlafKott/rwb-gebaerden">
     <label for="eToken">GitHub-Zugangsschlüssel (Fine-grained Token, nur für dieses Repo)</label>
     <input id="eToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+    <p class="estatus" id="eStatus" hidden></p>
     <div class="bedien"><button class="kn" id="eZu" type="button">Abbrechen</button><button class="kn haupt" id="eOk" type="button">Speichern</button></div>
   </div>
 </div>
@@ -532,7 +535,10 @@ async function speichern() {
     else { melde('info', 'Speichere …'); await schreibeListe(sei, remote.seiten[sei.nr].datei, grenzen.slice(), dauer); }
     geaendert = false; melde('gut', 'Reiter ' + sei.nr + (a ? ' ist hochgeladen' : ': Markierungen gespeichert') + '. Nach 1 bis 2 Minuten ist es in der Präsentation zu sehen.');
     zeigeReiter(); oeffne(s);
-  } catch (e) { melde('schlecht', 'Hochladen fehlgeschlagen: ' + (e.message || e) + '. Die Aufnahme bleibt auf diesem Gerät gespeichert.'); if (k) k.disabled = false; }
+  } catch (e) {
+    melde('schlecht', 'Hochladen fehlgeschlagen: ' + (e.message || e) + '. Die Aufnahme bleibt auf diesem Gerät gespeichert.'); if (k) k.disabled = false;
+    if (/GitHub 401/.test(e.message || '')) oeffneEinst('schlecht', 'GitHub kennt den gespeicherten Schlüssel nicht (falsch kopiert, abgelaufen oder gelöscht). Bitte einen neuen Schlüssel einfügen. Deine Aufnahme ist sicher gespeichert.');
+  }
 }
 async function alleHochladen() {
   if (brauchtSchluessel()) return; const offen = seiten.filter(x => lokal[x.nr]); let ok = 0;
@@ -547,9 +553,26 @@ $('#kamWahl').addEventListener('change', e => kameraStart(e.target.value));
 $('#richtung').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.r !== aktuelleRichtung()) kameraStart(b.dataset.r); });
 $('#bAlle').addEventListener('click', alleHochladen);
 $('#wahl').addEventListener('change', e => { if (modus === 'nimmt') return; ladePraes(+e.target.value); });
-$('#bEinst').addEventListener('click', () => { $('#eRepo').value = repo; $('#eToken').value = token; $('#einst').hidden = false; });
+$('#bEinst').addEventListener('click', () => oeffneEinst());
 $('#eZu').addEventListener('click', () => { $('#einst').hidden = true; });
-$('#eOk').addEventListener('click', () => { repo = $('#eRepo').value.trim() || repo; token = $('#eToken').value.trim(); sp.set('repo', repo); sp.set('token', token); $('#einst').hidden = true; ladeListe(); });
+/* Schlüssel beim Speichern sofort bei GitHub prüfen; unsichtbare Zeichen vom Kopieren entfernen */
+function eStatus(art, t) { const s = $('#eStatus'); s.hidden = !t; s.className = 'estatus ' + art; s.textContent = t; }
+function oeffneEinst(art, t) { $('#eRepo').value = repo; $('#eToken').value = token; eStatus(art || '', t || ''); $('#einst').hidden = false; }
+$('#eOk').addEventListener('click', async () => {
+  const r2 = $('#eRepo').value.trim() || repo, t2 = $('#eToken').value.replace(/[\s\u200B-\u200D\u2060\uFEFF"'<>]/g, '');
+  $('#eToken').value = t2;
+  if (!t2) { eStatus('schlecht', 'Bitte den Schlüssel einfügen.'); return; }
+  if (!/^(github_pat_|ghp_)/.test(t2)) { eStatus('schlecht', 'Das sieht nicht wie ein GitHub-Schlüssel aus. Er beginnt mit „github_pat_“.'); return; }
+  eStatus('', 'Prüfe den Schlüssel bei GitHub …'); $('#eOk').disabled = true;
+  let st = 0;
+  try { st = (await fetch('https://api.github.com/repos/' + r2, { headers: { Authorization: 'Bearer ' + t2, Accept: 'application/vnd.github+json' } })).status; } catch (e) { st = -1; }
+  $('#eOk').disabled = false;
+  if (st === 401) { eStatus('schlecht', 'GitHub kennt diesen Schlüssel nicht. Er ist unvollständig kopiert, abgelaufen oder gelöscht. Bitte einen neuen erstellen und komplett einfügen (' + t2.length + ' Zeichen eingefügt; ein Fine-grained-Schlüssel hat etwa 93).'); return; }
+  if (st === 404 || st === 403) { eStatus('schlecht', 'Der Schlüssel gilt, hat aber keinen Zugriff auf „' + r2 + '“. Beim Erstellen unter „Repository access“ das Repo auswählen.'); return; }
+  if (st !== 200) { eStatus('schlecht', st === -1 ? 'Keine Verbindung zu GitHub. Internet prüfen.' : 'GitHub antwortet mit Fehler ' + st + '.'); return; }
+  repo = r2; token = t2; sp.set('repo', repo); sp.set('token', token);
+  eStatus('gut', '✓ Schlüssel passt.'); setTimeout(() => { $('#einst').hidden = true; }, 900); ladeListe();
+});
 document.addEventListener('keydown', e => {   /* Mac: Leertaste = Aufnehmen bzw. Weiter, Enter/Esc = Stopp */
   if (e.target.closest('input, select, textarea') || !$('#einst').hidden) return;
   if (e.key === ' ') { e.preventDefault(); if (modus === 'bereit') aufnehmen(); else if (modus === 'nimmt') { aktiv >= seiten[s].st.length - 1 ? stoppen() : weiterText(); } else if (modus === 'bearbeiten') { const av = $('#ansehen'); av.paused ? spieleAbschnitt(-1) : av.pause(); } }
