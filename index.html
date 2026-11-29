@@ -4,17 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#C80046">
+<meta name="theme-color" content="#F2F1EE">
 <title>RWB Gebärden-Aufnahme</title>
 <style>
+/* Schriften wie in der RWB-Präsentation: Carlito (Text), Caladea (Mathe). Dateien liegen im Repo (SIL Open Font License). */
+@font-face { font-family: 'Carlito'; font-weight: 400; font-display: swap; src: url(schrift-carlito-400.woff2) format('woff2'); }
+@font-face { font-family: 'Carlito'; font-weight: 700; font-display: swap; src: url(schrift-carlito-700.woff2) format('woff2'); }
+@font-face { font-family: 'Caladea'; font-style: italic; font-display: swap; src: url(schrift-caladea-400i.woff2) format('woff2'); }
 :root {
+  --text: 'Carlito', Calibri, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  --mathe: 'Caladea', Cambria, 'Times New Roman', serif;
+  --schatten: 0 1px 2px rgba(24, 24, 32, .05), 0 10px 28px -14px rgba(24, 24, 32, .16);
   --rwb: #C80046; --rwb-d: #9C0038; --rwb-h: #FBE8EE; --rwb-m: #F0B4C8;
   --tinte: #1B1C20; --grau1: #4E525A; --grau2: #7E828B; --grau3: #C6C8CE; --linie: #E3E1DC;
   --grund: #F2F1EE; --flaeche: #F7F6F3; --gruen: #17803F; --gruen-h: #E2F4E8; --gelb: #B07D00; --gelb-h: #FFF3CC; --rot: #C62828;
   --s1: #1A5FD0; --s2: #C25700; --s3: #17803F; --s4: #6A3FC8; --s5: #007E8A; --s6: #C80046; --s7: #7A5600; --s8: #4E525A;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: var(--grund); color: var(--tinte); font-family: -apple-system, system-ui, 'Segoe UI', Arial, sans-serif; overflow: hidden; }
+html, body { margin: 0; height: 100%; background: var(--grund); color: var(--tinte); font-family: var(--text); line-height: 1.4; overflow: hidden; }
 button { font: inherit; cursor: pointer; color: inherit; }
 [hidden] { display: none !important; }
 svg.i { width: 20px; height: 20px; flex: none; }
@@ -23,20 +30,23 @@ svg.i { width: 20px; height: 20px; flex: none; }
 #app { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px;
   padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
 .kopf { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.kopf .marke { font-weight: 800; color: var(--rwb); font-size: 20px; letter-spacing: -.5px; }
-.kopf select { flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 12px; padding: 0 12px; background: #fff; font: inherit; font-size: 15px; font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--linie); }
-.rund { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linie); display: grid; place-items: center; color: var(--grau1); }
+.kopf .logo { flex: none; height: 32px; width: auto; display: block; mix-blend-mode: multiply; margin-left: 6px; }
+.kopf .luecke { flex: 1; }
+.kopf select { flex: 0 1 auto; min-width: 0; max-width: 560px; height: 40px; border: 0; border-radius: 12px; padding: 0 36px 0 14px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237E828B' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center; font: inherit; font-size: 17px; font-weight: 700; color: var(--tinte); box-shadow: var(--schatten); -webkit-appearance: none; appearance: none; text-overflow: ellipsis; }
+.rund { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: #fff; box-shadow: var(--schatten); display: grid; place-items: center; color: var(--grau1); }
 .alle { height: 40px; border: 0; border-radius: 20px; padding: 0 14px; background: var(--gelb-h); color: #5B4100; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 
 /* Reiter: ein Reiter = ein Video */
 .reiter { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .reiter::-webkit-scrollbar { display: none; }
-.reiter button { flex: none; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 8px; border: 0; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linie); font-weight: 700; font-size: 15px; color: var(--grau1); }
-.reiter .nr { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 13px; background: #ECEAE5; }
-.reiter .punkt { width: 10px; height: 10px; border-radius: 50%; background: var(--grau3); }
+.reiter button { flex: none; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 7px; border: 0; border-radius: 12px; background: transparent; font-weight: 700; font-size: 16px; color: var(--grau2); white-space: nowrap; transition: background .2s, color .2s; }
+.reiter button:hover { background: #E9E7E2; color: var(--grau1); }
+.reiter .nr { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 14px; background: #E4E2DD; color: var(--grau1); }
+.reiter .punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--grau3); }
 .reiter button.auf .punkt { background: #E0A800; } .reiter button.hoch .punkt { background: var(--gruen); }
-.reiter button.ist { background: var(--tinte); color: #fff; box-shadow: none; }
-.reiter button.ist .nr { background: rgba(255,255,255,.18); }
+.reiter button.ist { background: var(--rwb); color: #fff; }
+.reiter button.ist .nr { background: #fff; color: var(--rwb); }
+.reiter button.ist .punkt { box-shadow: 0 0 0 2px #fff; }
 
 .haupt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; min-height: 0; }
 /* Kamera / Video: immer quadratisch, genau der Ausschnitt der Schüler */
@@ -62,16 +72,20 @@ svg.i { width: 20px; height: 20px; flex: none; }
 .schild { position: absolute; left: 12px; bottom: 12px; padding: 5px 11px; border-radius: 10px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; font-weight: 700; }
 
 /* ---------- rechte Seite: Texte des Reiters und Bedienung ---------- */
-.panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-.titel { display: flex; align-items: center; gap: 10px; }
-.titel h1 { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.status { font-size: 13px; font-weight: 700; padding: 5px 11px; border-radius: 10px; background: #ECEAE5; color: var(--grau1); white-space: nowrap; }
+.panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; background: #fff; border-radius: 22px; padding: 18px 20px 14px; box-shadow: var(--schatten); }
+.titel { display: flex; align-items: flex-end; gap: 10px; }
+.titel > div { flex: 1; min-width: 0; }
+.auge { display: flex; align-items: center; gap: 9px; margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; color: var(--rwb); }
+.auge::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--rwb); }
+.titel h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { font-size: 14px; font-weight: 700; padding: 5px 12px; border-radius: 10px; background: #ECEAE5; color: var(--grau1); white-space: nowrap; }
 .status.auf { background: var(--gelb-h); color: #5B4100; } .status.hoch { background: var(--gruen-h); color: var(--gruen); }
 .texte { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; scroll-behavior: smooth; }
-.st { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 14px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1.5px transparent; font-size: clamp(17px, 1.6vw + 7px, 25px); line-height: 1.36; transition: background .2s, box-shadow .2s, opacity .2s; }
+.st { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 14px; border-radius: 16px; background: var(--flaeche); box-shadow: inset 0 0 0 1.5px transparent; font-size: clamp(17px, 1.6vw + 7px, 25px); line-height: 1.36; transition: background .2s, box-shadow .2s, opacity .2s; }
 .st .n { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; font-weight: 800; color: #fff; background: var(--fs, var(--grau2)); margin-top: 1px; }
 .st .zeit { font-size: 13px; font-weight: 700; color: var(--grau2); white-space: nowrap; font-variant-numeric: tabular-nums; padding-top: 6px; }
-.st i { font-family: 'Times New Roman', serif; }
+.st i { font-family: var(--mathe); font-style: italic; }
+.st .m { white-space: nowrap; }   /* Formeln nicht mitten im Ausdruck umbrechen (wie in der Präsentation) */
 .st sup, .st sub { font-size: .68em; line-height: 0; }
 .st .ton { border: 0; background: none; color: var(--grau2); padding: 4px; }
 /* beim Aufnehmen: aktueller Text groß hervorgehoben, Erledigtes blass */
@@ -81,13 +95,6 @@ svg.i { width: 20px; height: 20px; flex: none; }
 .bearbeitet .st { cursor: pointer; }
 .bearbeitet .st:hover { box-shadow: inset 0 0 0 1.5px var(--grau3); }
 .bearbeitet .st.spielt { box-shadow: inset 0 0 0 2.5px var(--fs); }
-/* Zeitbalken: so lange wird der Text ungefähr gesprochen (nur Orientierung) */
-.st .balken { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: rgba(200,0,70,.14); overflow: hidden; display: none; margin-top: 2px; }
-.nimmt .st.jetzt .balken { display: block; }
-.st .balken i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--rwb); }
-.st.voll .balken i { background: var(--gruen); }
-.st .dz { margin-left: 2px; }
-.nimmt .st.jetzt .dz { color: var(--rwb); } .nimmt .st.jetzt.voll .dz { color: var(--gruen); }
 .nimmt .texte { cursor: pointer; }
 
 /* Zeitleiste: Abschnitte je Text, Griffe zum Verschieben */
@@ -101,24 +108,26 @@ svg.i { width: 20px; height: 20px; flex: none; }
 .hinweis { font-size: 13.5px; color: var(--grau1); line-height: 1.35; margin: 0 2px; }
 
 .bedien { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex: none; }
-.kn { height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linie); font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.kn:disabled { opacity: .4; }
-.kn.haupt { background: var(--rwb); color: #fff; box-shadow: none; }
-.kn.dunkel { background: var(--tinte); color: #fff; box-shadow: none; }
-.kn.gruen { background: var(--gruen); color: #fff; box-shadow: none; }
-.kn.gross { height: 58px; padding: 0 26px; font-size: 19px; border-radius: 29px; }
+.kn { height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: #fff; color: var(--grau1); box-shadow: inset 0 0 0 1.5px var(--linie); font-weight: 700; font-size: 17px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.kn:hover { box-shadow: inset 0 0 0 1.5px var(--grau3); color: var(--tinte); }
+.kn:active { transform: scale(.96); }
+.kn:disabled { opacity: .38; }
+.kn.haupt { background: var(--rwb); color: #fff; box-shadow: none; } .kn.haupt:hover { background: var(--rwb-d); color: #fff; }
+.kn.dunkel { background: var(--tinte); color: #fff; box-shadow: none; } .kn.dunkel:hover { background: #000; color: #fff; }
+.kn.gruen { background: var(--gruen); color: #fff; box-shadow: none; } .kn.gruen:hover { background: #12662F; color: #fff; }
+.kn.gross { height: 56px; min-width: 176px; justify-content: center; padding: 0 26px 0 20px; font-size: 19px; border-radius: 28px; }
 .luecke { flex: 1; }
 .meldung { min-height: 18px; font-size: 14px; font-weight: 700; flex: none; }
 .meldung.gut { color: var(--gruen); } .meldung.schlecht { color: var(--rot); } .meldung.info { color: var(--grau1); }
-.tasten { font-size: 12.5px; color: var(--grau2); }
+.tasten { font-size: 13px; color: var(--grau2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tasten.touch { font-size: 14px; font-weight: 700; color: var(--grau1); }
 
 /* Einstellungen */
 .fenster { position: fixed; inset: 0; z-index: 20; background: rgba(27,28,32,.5); display: grid; place-items: center; padding: 14px; }
-.blatt { width: min(560px, 100%); max-height: 100%; overflow: auto; background: #fff; border-radius: 20px; padding: 20px 22px; }
-.blatt h2 { margin: 0 0 4px; font-size: 22px; } .blatt p { margin: 6px 0 12px; font-size: 14.5px; color: var(--grau1); line-height: 1.4; }
+.blatt { width: min(560px, 100%); max-height: 100%; overflow: auto; background: #fff; border-radius: 26px; padding: 26px 28px 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .3); }
+.blatt h2 { margin: 0 0 4px; font-size: 28px; letter-spacing: -.3px; } .blatt p { margin: 6px 0 12px; font-size: 14.5px; color: var(--grau1); line-height: 1.4; }
 .blatt label { display: block; font-size: 13px; font-weight: 700; color: var(--grau1); margin: 10px 0 4px; }
-.blatt input { width: 100%; height: 42px; border: 0; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 16px; background: var(--flaeche); box-shadow: inset 0 0 0 1.5px var(--linie); }
+.blatt input { width: 100%; height: 44px; border: 0; border-radius: 12px; padding: 0 14px; font: inherit; font-size: 17px; background: var(--flaeche); box-shadow: inset 0 0 0 1.5px var(--linie); }
 .blatt .bedien { margin-top: 16px; justify-content: flex-end; }
 .blatt .estatus { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-weight: 700; color: #1b1c20; background: var(--flaeche); }
 .blatt .estatus.gut { background: #dff3e4; color: #145c2a; } .blatt .estatus.schlecht { background: #fbe1e1; color: #8a1c1c; }
@@ -133,7 +142,7 @@ svg.i { width: 20px; height: 20px; flex: none; }
 @media (orientation: portrait) and (max-width: 600px) { .drehen { display: grid; } }
 /* kleine Höhe (Handy quer): kompakter */
 @media (max-height: 460px) {
-  #app { gap: 6px; } .kopf .marke { display: none; } .reiter button { height: 34px; font-size: 14px; } .titel h1 { font-size: 17px; }
+  #app { gap: 6px; } .kopf .logo { height: 24px; } .reiter button { height: 34px; font-size: 14px; } .titel h1 { font-size: 19px; } .auge { display: none; } .panel { padding: 10px 12px 8px; gap: 8px; border-radius: 18px; }
   .st { padding: 8px 10px; gap: 10px; grid-template-columns: 28px minmax(0, 1fr) auto; font-size: 16px; } .st .n { width: 28px; height: 28px; font-size: 14px; }
   .kn { height: 42px; padding: 0 14px; font-size: 15px; } .kn.gross { height: 46px; font-size: 16px; padding: 0 18px; } .tasten { display: none; }
   .hinweis { display: none; } .leiste-zeit { height: 46px; } .bearbeitet .st { font-size: 15px; padding: 6px 10px; }
@@ -157,10 +166,11 @@ svg.i { width: 20px; height: 20px; flex: none; }
 
 <div id="app">
   <div class="kopf">
-    <span class="marke">rwb.</span>
     <select id="wahl" aria-label="Präsentation"></select>
+    <span class="luecke"></span>
     <button class="alle" id="bAlle" type="button" hidden><svg class="i"><use href="#i-hoch"/></svg><span id="alleText">Alle hochladen</span></button>
     <button class="rund" id="bEinst" type="button" title="Einstellungen"><svg class="i"><use href="#i-zahnrad"/></svg></button>
+    <img class="logo" alt="RWB Essen" src="data:image/png;base64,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">
   </div>
   <nav class="reiter" id="reiter" aria-label="Reiter der Präsentation"></nav>
 
@@ -179,7 +189,7 @@ svg.i { width: 20px; height: 20px; flex: none; }
     </div>
 
     <div class="panel" id="panel">
-      <div class="titel"><h1 id="titel">–</h1><span class="status" id="status">offen</span></div>
+      <div class="titel"><div><p class="auge" id="auge">Reiter</p><h1 id="titel">–</h1></div><span class="status" id="status">offen</span></div>
       <div class="texte" id="texte"></div>
       <div class="leiste-zeit" id="zeitleiste" hidden></div>
       <p class="hinweis" id="zeitHinweis" hidden>Die dunklen Striche trennen die Texte. Ziehe sie an die richtige Stelle. Tippe auf einen Text, um seinen Abschnitt anzusehen.</p>
@@ -245,23 +255,16 @@ async function ladeListe() {
   const z = +sp.get('praes') || 0; if (liste[z]) sel.value = z;
   if (liste.length) await ladePraes(+sel.value);
 }
-/* Sprechzeit je Text: echte Länge der Vertonung, sonst geschätzt (ca. 2,3 Wörter pro Sekunde plus kurze Pausen an Satzenden) */
-function sprechzeit(x) {
-  if (!x.dauer) { const t = String(x.sprech || '').replace(/<[^>]+>/g, ' '), w = t.split(/\s+/).filter(Boolean).length, saetze = (t.match(/[.!?:](\s|$)/g) || []).length; x.dauer = Math.max(2, w / 2.3 + saetze * 0.35); }
-  if (x.ton) { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { if (isFinite(a.duration) && a.duration > 0) { x.dauer = a.duration; if (modus !== 'nimmt') zeigeZeiten(); } }; a.src = x.ton; }
-}
-function zeigeZeiten() { const sei = seiten[s]; if (!sei) return; document.querySelectorAll('#texte .st').forEach((d, k) => { const x = sei.st[k], z = d.querySelector('.dz'); if (x && z) z.textContent = '≈ ' + Math.round(x.dauer) + ' s'; }); }
 async function ladePraes(k) {
   praes = liste[k]; if (!praes) return; sp.set('praes', k);
   try {
     const url = new URL(praes.url, TEST ? location.href : pagesBasis()).href, txt = await holeText(url);
     const roh = [];
-    if (/\.json(\?|$)/.test(praes.url)) JSON.parse(txt).forEach(x => { const [p, j] = x.id.split('-').map(Number); roh.push({ key: x.id, p, j, tab: x.seite || '', html: x.untertitel || x.text, sprech: x.text || '', dauer: x.dauer || 0, ton: null }); });
+    if (/\.json(\?|$)/.test(praes.url)) JSON.parse(txt).forEach(x => { const [p, j] = x.id.split('-').map(Number); roh.push({ key: x.id, p, j, tab: x.seite || '', html: x.untertitel || x.text, ton: null }); });
     else {
       const doc = new DOMParser().parseFromString(txt, 'text/html'), m = txt.match(/window\.AUDIO = (\{[\s\S]*?\});\n/); let audio = {}; try { audio = m ? JSON.parse(m[1]) : {}; } catch (e) {}
-      doc.querySelectorAll('section.seite').forEach((sec, i) => sec.querySelectorAll('.ton > p').forEach((q, j) => roh.push({ key: (i + 1) + '-' + j, p: i + 1, j, tab: sec.dataset.tab || '', html: q.innerHTML.trim(), sprech: q.dataset.tts || q.textContent, dauer: 0, ton: audio[(i + 1) + '-' + j] || null })));
+      doc.querySelectorAll('section.seite').forEach((sec, i) => sec.querySelectorAll('.ton > p').forEach((q, j) => roh.push({ key: (i + 1) + '-' + j, p: i + 1, j, tab: sec.dataset.tab || '', html: q.innerHTML.trim(), ton: audio[(i + 1) + '-' + j] || null })));
     }
-    roh.forEach(sprechzeit);
     seiten = []; roh.forEach(x => { let sei = seiten.find(y => y.nr === x.p); if (!sei) { sei = { nr: x.p, tab: x.tab, st: [] }; seiten.push(sei); } sei.st.push(x); });
     seiten.sort((a, b) => a.nr - b.nr);
     await ladeRemote(); await ladeLokal();
@@ -307,14 +310,13 @@ function zeigeTexte() {
   const sei = seiten[s]; if (!sei) return; const box = $('#texte'); box.innerHTML = '';
   sei.st.forEach((x, k) => {
     const d = document.createElement('div'); d.className = 'st'; d.style.setProperty('--fs', 'var(' + FARBEN[k % FARBEN.length] + ')');
-    d.innerHTML = '<span class="n">' + (k + 1) + '</span><span class="tx"></span><span class="zeit"><span class="dz" title="So lange wird der Text ungefähr gesprochen"></span></span><span class="balken"><i></i></span>';
-    d.querySelector('.dz').textContent = '≈ ' + Math.round(x.dauer || 0) + ' s';
+    d.innerHTML = '<span class="n">' + (k + 1) + '</span><span class="tx"></span><span class="zeit"></span>';
     d.querySelector('.tx').innerHTML = x.html;
     if (x.ton) { const b = document.createElement('button'); b.className = 'ton'; b.type = 'button'; b.title = 'Stimme anhören'; b.innerHTML = icon('ton'); b.addEventListener('click', e => { e.stopPropagation(); stimme.src = x.ton; stimme.play().catch(() => {}); }); d.querySelector('.zeit').appendChild(b); }
     d.addEventListener('click', () => { if (modus === 'bearbeiten') spieleAbschnitt(k); });
     box.appendChild(d);
   });
-  $('#titel').textContent = 'Reiter ' + sei.nr + ' · ' + sei.tab;
+  $('#auge').textContent = 'Reiter ' + sei.nr; $('#titel').textContent = sei.tab || ('Reiter ' + sei.nr);
   const z = zustandVon(sei.nr), st = $('#status'); st.className = 'status ' + z; st.textContent = statusText[z];
 }
 function setzeModus(m) {
@@ -342,7 +344,7 @@ function zeigeBedienung() {
     luecke();
     const letzter = aktiv >= sei.st.length - 1;
     const t = document.createElement('span'); t.className = 'tasten' + (touch ? ' touch' : '');
-    t.textContent = touch ? (letzter ? 'Letzter Text – dann „Fertig“' : 'Auf die Texte tippen: weiter') : 'Leertaste oder →: weiter · ←: zurück · Enter: Stopp'; b.appendChild(t);
+    t.textContent = touch ? (letzter ? 'Letzter Text – dann „Fertig“' : 'Auf die Texte tippen: weiter') : 'Leertaste: weiter · Enter: Stopp'; b.appendChild(t);
     knopf(letzter ? 'Fertig' : 'Weiter zu Text ' + (aktiv + 2), letzter ? 'stopp' : 'weiter', 'haupt gross', letzter ? stoppen : weiterText, 'bWeiter');
   } else if (modus === 'bearbeiten') {
     knopf('Zurück', 'zurueck', '', () => { if (geaendert && !confirm('Änderungen verwerfen?')) return; oeffne(s); });
@@ -440,14 +442,7 @@ async function aufnehmen() {
 }
 function abbrechen() { abbruch = true; }
 function markiereText() {
-  document.querySelectorAll('#texte .st').forEach((d, k) => {
-    d.classList.toggle('jetzt', k === aktiv); d.classList.toggle('fertig', k < aktiv);
-    const i = d.querySelector('.balken i'); if (!i) return; i.ontransitionend = null; i.style.transition = 'none'; i.style.width = '0'; d.classList.remove('voll');
-    if (k === aktiv && modus === 'nimmt') {   /* Balken läuft in der Sprechzeit voll und wird dann grün – länger gebärden ist in Ordnung */
-      const x = seiten[s].st[k]; void i.offsetWidth; i.style.transition = 'width ' + x.dauer.toFixed(2) + 's linear'; i.style.width = '100%';
-      i.ontransitionend = () => d.classList.add('voll');
-    }
-  });
+  document.querySelectorAll('#texte .st').forEach((d, k) => { d.classList.toggle('jetzt', k === aktiv); d.classList.toggle('fertig', k < aktiv); });
   const j = document.querySelectorAll('#texte .st')[aktiv]; if (j) j.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 function weiterText() { if (modus !== 'nimmt' || aktiv >= seiten[s].st.length - 1) return; marken.push((performance.now() - t0) / 1000); aktiv++; markiereText(); zeigeBedienung(); }
 function zurueckText() { if (modus !== 'nimmt' || aktiv === 0) return; marken.pop(); aktiv--; markiereText(); zeigeBedienung(); }   /* zu früh weiter? einen Text zurück */
