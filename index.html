@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#C80046">
+<title>RWB Gebärden-Aufnahme</title>
+<style>
+:root {
+  --rwb: #C80046; --rwb-d: #9C0038; --rwb-h: #FBE8EE;
+  --tinte: #1B1C20; --grau1: #4E525A; --grau2: #7E828B; --grau3: #C6C8CE; --linie: #E3E1DC;
+  --grund: #F2F1EE; --flaeche: #F7F6F3; --gruen: #17803F; --gruen-h: #E2F4E8; --rot: #C62828; --rot-h: #FDE9E9; --gelb-h: #FFF3CC;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--grund); color: var(--tinte); font-family: -apple-system, system-ui, 'Segoe UI', Arial, sans-serif; overflow: hidden; }
+button { font: inherit; cursor: pointer; color: inherit; }
+[hidden] { display: none !important; }
+
+/* Aufbau: links Kamera (Quadrat), rechts Text und Bedienung */
+#app { position: fixed; inset: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.links { height: 100%; aspect-ratio: 1 / 1; max-width: 62vw; position: relative; border-radius: 20px; overflow: hidden; background: #111; align-self: center; max-height: 100%; }
+.links canvas, .links video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#vorschau.spiegel { transform: scaleX(-1); }
+.hinweis-kamera { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: #fff; font-size: 17px; background: #26272c; }
+.hinweis-kamera button { border: 0; border-radius: 22px; padding: 10px 20px; background: var(--rwb); color: #fff; font-weight: 700; }
+.rec { position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 14px; background: rgba(0,0,0,.55); color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rec i { width: 12px; height: 12px; border-radius: 50%; background: #ff3b3b; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.zaehler { position: absolute; inset: 0; display: grid; place-items: center; font-size: 140px; font-weight: 800; color: #fff; text-shadow: 0 4px 30px rgba(0,0,0,.5); background: rgba(0,0,0,.25); }
+.rahmen-hilfe { position: absolute; inset: 0; pointer-events: none; }
+.rahmen-hilfe::before, .rahmen-hilfe::after { content: ""; position: absolute; top: 8%; bottom: 8%; width: 2px; background: rgba(255,255,255,.28); }
+.rahmen-hilfe::before { left: 12%; } .rahmen-hilfe::after { right: 12%; }
+.kamera-wechsel { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; display: grid; place-items: center; }
+.kamera-wechsel svg { width: 24px; height: 24px; }
+
+.rechts { min-width: 0; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.kopf { display: flex; align-items: center; gap: 10px; }
+.kopf select { flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 12px; padding: 0 12px; background: #fff; font: inherit; font-size: 15px; font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--linie); }
+.rund { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linie); display: grid; place-items: center; color: var(--grau1); }
+.rund svg { width: 21px; height: 21px; }
+.schrittzeile { display: flex; align-items: center; gap: 8px; }
+.schrittzeile .wo { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--rwb); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 10px; background: #ECEAE5; color: var(--grau1); white-space: nowrap; }
+.status.auf { background: var(--gelb-h); color: #6B4C00; } .status.hoch { background: var(--gruen-h); color: var(--gruen); }
+.text { flex: 1; min-height: 0; overflow: auto; background: #fff; border-radius: 18px; padding: 16px 18px; font-size: clamp(19px, 3.2vh + 6px, 30px); line-height: 1.35; }
+.text i { font-family: 'Times New Roman', serif; }
+.text sup, .text sub { font-size: .68em; line-height: 0; }
+.punkte { display: flex; gap: 5px; flex-wrap: wrap; }
+.punkte button { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 4px; background: var(--grau3); }
+.punkte button.hoch { background: var(--gruen); } .punkte button.auf { background: #E0A800; }
+.punkte button.ist { outline: 2.5px solid var(--tinte); outline-offset: 1px; }
+.leiste { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kn { height: 46px; padding: 0 16px; border: 0; border-radius: 23px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linie); font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; gap: 8px; }
+.kn svg { width: 19px; height: 19px; }
+.kn:disabled { opacity: .4; }
+.kn.haupt { background: var(--rwb); color: #fff; box-shadow: none; }
+.kn.stopp { background: var(--tinte); color: #fff; box-shadow: none; }
+.kn.gruen { background: var(--gruen); color: #fff; box-shadow: none; }
+.luecke { flex: 1; }
+.schnitt { background: #fff; border-radius: 16px; padding: 10px 14px; display: grid; gap: 6px; }
+.schnitt .zeile { display: grid; grid-template-columns: 56px 1fr 52px; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--grau1); }
+.schnitt input[type=range] { width: 100%; accent-color: var(--rwb); height: 30px; }
+.schnitt .wert { font-variant-numeric: tabular-nums; text-align: right; }
+.meldung { min-height: 20px; font-size: 14px; font-weight: 700; }
+.meldung.gut { color: var(--gruen); } .meldung.schlecht { color: var(--rot); } .meldung.info { color: var(--grau1); }
+
+/* Einstellungen */
+.fenster { position: fixed; inset: 0; z-index: 20; background: rgba(27,28,32,.5); display: grid; place-items: center; padding: 14px; }
+.blatt { width: min(560px, 100%); max-height: 100%; overflow: auto; background: #fff; border-radius: 20px; padding: 20px 22px; }
+.blatt h2 { margin: 0 0 4px; font-size: 22px; } .blatt p { margin: 6px 0 12px; font-size: 14.5px; color: var(--grau1); line-height: 1.4; }
+.blatt label { display: block; font-size: 13px; font-weight: 700; color: var(--grau1); margin: 10px 0 4px; }
+.blatt input { width: 100%; height: 42px; border: 0; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 16px; background: var(--flaeche); box-shadow: inset 0 0 0 1.5px var(--linie); }
+.blatt .leiste { margin-top: 16px; justify-content: flex-end; }
+/* Beim Prüfen und Schneiden: weniger Text, damit alles auf einen Handybildschirm passt */
+body.pruefen .punkte { display: none; }
+body.pruefen .text { font-size: 17px; flex: 0 1 auto; max-height: 30vh; }
+.drehen { display: none; position: fixed; inset: 0; z-index: 30; background: var(--tinte); color: #fff; place-items: center; text-align: center; padding: 30px; font-size: 20px; line-height: 1.4; }
+@media (orientation: portrait) and (max-width: 700px) { .drehen { display: grid; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor"/></symbol>
+  <symbol id="i-stopp" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-links" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-rechts" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-hoch" viewBox="0 0 24 24"><path d="M12 19V6m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-neu" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6.5 3v4.5H11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-ton" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor"/><path d="M15.2 9a4.2 4.2 0 0 1 0 6M17.8 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-zahnrad" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-kamera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 13.5a2.5 2.5 0 0 0 5 0M14.5 13.5a2.5 2.5 0 0 0-5 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="m14 11.5 1 1.2 1-1.2M10 15.5l-1-1.2-1 1.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+</svg>
+
+<div id="app">
+  <!-- Links: Kamera im Quadrat (genau der Ausschnitt, den die Schüler sehen) -->
+  <div class="links" id="links">
+    <canvas id="vorschau" width="720" height="720"></canvas>
+    <video id="ansehen" playsinline hidden></video>
+    <div class="rahmen-hilfe" id="hilfe"></div>
+    <button class="kamera-wechsel" id="bKamera" type="button" title="Kamera wechseln"><svg><use href="#i-kamera"/></svg></button>
+    <div class="rec" id="rec" hidden><i></i><span id="recZeit">0:00</span></div>
+    <div class="zaehler" id="zaehler" hidden>3</div>
+    <div class="hinweis-kamera" id="kameraHinweis"><b>Kamera</b><span>Tippe auf „Kamera starten“ und erlaube den Zugriff.</span><button type="button" id="bStart">Kamera starten</button></div>
+  </div>
+
+  <!-- Rechts: Präsentation, Schritt, Text, Bedienung -->
+  <div class="rechts">
+    <div class="kopf">
+      <select id="wahl" aria-label="Präsentation"></select>
+      <button class="rund" id="bEinst" type="button" title="Einstellungen"><svg><use href="#i-zahnrad"/></svg></button>
+    </div>
+    <div class="schrittzeile">
+      <button class="rund" id="bVor" type="button" title="Vorheriger Schritt"><svg><use href="#i-links"/></svg></button>
+      <div class="wo" id="wo">–</div>
+      <span class="status" id="status">offen</span>
+      <button class="rund" id="bNach" type="button" title="Nächster Schritt"><svg><use href="#i-rechts"/></svg></button>
+    </div>
+    <div class="punkte" id="punkte"></div>
+    <div class="text" id="text">Wähle oben eine Präsentation.</div>
+
+    <!-- Schnitt: erscheint nach der Aufnahme -->
+    <div class="schnitt" id="schnitt" hidden>
+      <div class="zeile"><span>Anfang</span><input type="range" id="von" min="0" max="10" step="0.1" value="0"><span class="wert" id="vonW">0,0 s</span></div>
+      <div class="zeile"><span>Ende</span><input type="range" id="bis" min="0" max="10" step="0.1" value="10"><span class="wert" id="bisW">10,0 s</span></div>
+    </div>
+
+    <div class="leiste" id="leisteAuf">
+      <button class="kn" id="bStimme" type="button" hidden><svg><use href="#i-ton"/></svg>Stimme</button>
+      <span class="luecke"></span>
+      <button class="kn haupt" id="bAuf" type="button"><svg><use href="#i-rec"/></svg>Aufnehmen</button>
+      <button class="kn stopp" id="bStopp" type="button" hidden><svg><use href="#i-stopp"/></svg>Stopp</button>
+    </div>
+    <div class="leiste" id="leistePruef" hidden>
+      <button class="kn" id="bNochmal" type="button"><svg><use href="#i-neu"/></svg>Neu</button>
+      <button class="kn" id="bProbe" type="button"><svg><use href="#i-play"/></svg>Ansehen</button>
+      <span class="luecke"></span>
+      <button class="kn gruen" id="bHoch" type="button"><svg><use href="#i-hoch"/></svg>Hochladen</button>
+    </div>
+    <div class="meldung" id="meldung"></div>
+  </div>
+</div>
+
+<!-- Einstellungen -->
+<div class="fenster" id="einst" hidden>
+  <div class="blatt">
+    <h2>Einstellungen</h2>
+    <p>Die Videos landen im GitHub-Repo für Gebärden. Der Zugangsschlüssel bleibt nur auf diesem Gerät gespeichert und wird nur an GitHub geschickt.</p>
+    <label for="eRepo">Repo (Besitzer/Name)</label>
+    <input id="eRepo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="OlafKott/rwb-gebaerden">
+    <label for="eToken">GitHub-Zugangsschlüssel (Fine-grained Token, nur für dieses Repo)</label>
+    <input id="eToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+    <div class="leiste"><button class="kn" id="eZu" type="button">Abbrechen</button><button class="kn haupt" id="eOk" type="button">Speichern</button></div>
+  </div>
+</div>
+<div class="drehen">Bitte das Handy quer halten.<br>Die Aufnahme ist für das Querformat gemacht.</div>
+
+<script>
+(function () {
+'use strict';
+const $ = s => document.querySelector(s);
+const ZIEL = 720, RATE = 1500000;            /* Ausgabe 720 × 720 px, etwa 1,5 Mbit/s (rund 11 MB pro Minute) */
+const sp = { get: k => { try { return localStorage.getItem('rwbauf-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('rwbauf-' + k, v); } catch (e) {} } };
+let repo = sp.get('repo') || 'OlafKott/rwb-gebaerden', token = sp.get('token') || '';
+const pagesBasis = () => { const [o, r] = repo.split('/'); return 'https://' + o.toLowerCase() + '.github.io/' + r + '/'; };
+const TEST = /[?&]test\b/.test(location.search);
+
+/* ---------------- Präsentationen und Schritte ---------------- */
+let liste = [], praes = null, schritte = [], clips = {}, n = 0;
+const klar = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
+async function holeText(url) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(url + ': ' + r.status); return r.text(); }
+
+async function ladeListe() {
+  const sel = $('#wahl'); sel.innerHTML = '<option>Lade …</option>';
+  try { liste = JSON.parse(await holeText(TEST ? 'praesentationen.json' : pagesBasis() + 'praesentationen.json')).praesentationen || []; }
+  catch (e) { liste = []; melde('schlecht', 'Liste der Präsentationen nicht gefunden (praesentationen.json im Repo).'); }
+  sel.innerHTML = liste.length ? liste.map((p, k) => '<option value="' + k + '">' + p.titel + '</option>').join('') : '<option>Keine Präsentation</option>';
+  const zuletzt = +sp.get('praes') || 0; if (liste[zuletzt]) sel.value = zuletzt;
+  if (liste.length) await ladePraes(+sel.value);
+}
+async function ladePraes(k) {
+  praes = liste[k]; if (!praes) return; sp.set('praes', k);
+  $('#text').textContent = 'Lade …';
+  try {
+    const url = new URL(praes.url, TEST ? location.href : pagesBasis()).href;
+    const html = await holeText(url);
+    schritte = [];
+    if (/\.json(\?|$)/.test(praes.url)) {
+      /* Schrittliste aus dem Bauskript (…_Sprechtexte.json): [{ id: "3-2", seite: "Normalform", untertitel, text }] */
+      const l = JSON.parse(html), zahl = {};
+      l.forEach(x => { const s = +x.id.split('-')[0]; zahl[s] = (zahl[s] || 0) + 1; });
+      l.forEach(x => { const [s, j] = x.id.split('-').map(Number); schritte.push({ key: x.id, seite: s, tab: x.seite || '', j, anzahl: zahl[s], html: x.untertitel || x.text, ton: null }); });
+    } else {
+      /* ganze Präsentation (HTML): Schritte aus den Sprechtext-Blöcken lesen */
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const m = html.match(/window\.AUDIO = (\{[\s\S]*?\});\n/); let audio = {}; try { audio = m ? JSON.parse(m[1]) : {}; } catch (e) {}
+      doc.querySelectorAll('section.seite').forEach((s, p) => {
+        s.querySelectorAll('.ton > p').forEach((q, j) => schritte.push({ key: (p + 1) + '-' + j, seite: p + 1, tab: s.dataset.tab || '', j, anzahl: s.querySelectorAll('.ton > p').length, html: q.innerHTML.trim(), ton: audio[(p + 1) + '-' + j] || null }));
+      });
+    }
+    await ladeClips();
+    n = Math.min(+sp.get('schritt-' + praes.id) || 0, schritte.length - 1); zeige();
+    melde('', '');
+  } catch (e) { $('#text').textContent = 'Die Präsentation konnte nicht geladen werden.'; melde('schlecht', String(e.message || e)); }
+}
+async function ladeClips() {
+  clips = {};
+  try {
+    if (token && !TEST) { const d = await gh('GET', praes.id + '/liste.json'); if (d) clips = JSON.parse(b64text(d.content)).clips || {}; }
+    else { clips = JSON.parse(await holeText((TEST ? '' : pagesBasis()) + praes.id + '/liste.json?' + Date.now())).clips || {}; }
+  } catch (e) { clips = {}; }
+}
+
+/* ---------------- Anzeige ---------------- */
+let aufnahme = null;   /* { blob, url, dauer, typ } der letzten Aufnahme dieses Schritts */
+function zeige() {
+  const s = schritte[n]; if (!s) return;
+  $('#wo').textContent = 'Seite ' + s.seite + ' · ' + s.tab + ' · Schritt ' + (s.j + 1) + ' von ' + s.anzahl;
+  $('#text').innerHTML = s.html;
+  const st = aufnahme ? 'auf' : clips[s.key] ? 'hoch' : '';
+  const el = $('#status'); el.className = 'status ' + st; el.textContent = st === 'auf' ? 'aufgenommen' : st === 'hoch' ? 'hochgeladen ✓' : 'offen';
+  $('#bVor').disabled = n === 0; $('#bNach').disabled = n === schritte.length - 1;
+  $('#bStimme').hidden = !s.ton;
+  $('#punkte').innerHTML = '';
+  schritte.forEach((x, k) => { const b = document.createElement('button'); b.type = 'button'; b.title = 'Seite ' + x.seite + ', Schritt ' + (x.j + 1);
+    b.className = (k === n ? 'ist ' : '') + (clips[x.key] ? 'hoch' : ''); b.addEventListener('click', () => geh(k)); $('#punkte').appendChild(b); });
+  sp.set('schritt-' + praes.id, n);
+}
+function geh(k) {
+  if (aufnahme && !confirm('Die Aufnahme ist noch nicht hochgeladen. Trotzdem wechseln?')) return;
+  verwerfen(); n = Math.max(0, Math.min(schritte.length - 1, k)); zeige();
+}
+function melde(art, t) { const m = $('#meldung'); m.className = 'meldung ' + art; m.textContent = t; }
+
+/* ---------------- Kamera ---------------- */
+const cv = $('#vorschau'), g = cv.getContext('2d'), quelle = document.createElement('video');
+quelle.muted = true; quelle.playsInline = true; quelle.setAttribute('playsinline', '');
+let strom = null, vorne = true, testbild = false;
+async function kameraStart() {
+  if (strom) strom.getTracks().forEach(t => t.stop());
+  try {
+    strom = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: vorne ? 'user' : 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } });
+    quelle.srcObject = strom; await quelle.play(); testbild = false;
+  } catch (e) {
+    if (!TEST) { $('#kameraHinweis').hidden = false; $('#kameraHinweis span').textContent = 'Kein Zugriff auf die Kamera (' + (e.name || e) + '). Bitte in den Einstellungen von Safari erlauben.'; return; }
+    testbild = true;   /* Testbetrieb ohne Kamera: bewegtes Testbild */
+  }
+  $('#kameraHinweis').hidden = true; cv.classList.toggle('spiegel', vorne && !testbild);
+}
+/* Jedes Bild: die Mitte als Quadrat ausschneiden. Die Aufnahme ist nicht gespiegelt (so sehen es die Schüler). */
+(function male() {
+  if (testbild) {
+    const t = performance.now() / 1000; g.fillStyle = '#e9e4da'; g.fillRect(0, 0, ZIEL, ZIEL);
+    g.strokeStyle = '#222'; g.lineWidth = 16; g.lineCap = 'round'; const a = Math.sin(t * 3) * 60;
+    g.beginPath(); g.arc(360, 200, 60, 0, 7); g.stroke(); g.beginPath(); g.moveTo(360, 260); g.lineTo(360, 520);
+    g.moveTo(360, 320); g.lineTo(200, 260 - a); g.moveTo(360, 320); g.lineTo(520, 260 + a); g.moveTo(360, 520); g.lineTo(290, 720); g.moveTo(360, 520); g.lineTo(430, 720); g.stroke();
+    g.fillStyle = '#C80046'; g.font = 'bold 36px sans-serif'; g.fillText('Testbild ' + t.toFixed(1), 24, 50);
+  } else if (quelle.readyState >= 2) {
+    const vw = quelle.videoWidth, vh = quelle.videoHeight, s = Math.min(vw, vh);
+    g.drawImage(quelle, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, ZIEL, ZIEL);
+  }
+  requestAnimationFrame(male);
+})();
+
+/* ---------------- Aufnehmen ---------------- */
+let rec = null, teile = [], t0 = 0, uhr = null;
+function typWahl() {
+  const k = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  for (const t of k) { if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) return t; }
+  return '';
+}
+async function aufnehmen() {
+  if (!strom && !testbild) { await kameraStart(); if (!strom && !testbild) return; }
+  verwerfen(); $('#bAuf').disabled = true;
+  const z = $('#zaehler'); z.hidden = false;
+  for (const k of [3, 2, 1]) { z.textContent = k; await new Promise(r => setTimeout(r, 800)); }
+  z.hidden = true;
+  const typ = typWahl(), st = cv.captureStream(30);
+  try { rec = new MediaRecorder(st, typ ? { mimeType: typ, videoBitsPerSecond: RATE } : { videoBitsPerSecond: RATE }); }
+  catch (e) { melde('schlecht', 'Aufnahme wird von diesem Browser nicht unterstützt.'); $('#bAuf').disabled = false; return; }
+  teile = []; rec.ondataavailable = e => { if (e.data && e.data.size) teile.push(e.data); };
+  rec.onstop = fertig;
+  rec.start(500); t0 = performance.now();
+  $('#rec').hidden = false; $('#bAuf').hidden = true; $('#bStopp').hidden = false; $('#bAuf').disabled = false;
+  uhr = setInterval(() => { const s = (performance.now() - t0) / 1000; $('#recZeit').textContent = Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }, 250);
+}
+function stoppen() { if (rec && rec.state !== 'inactive') rec.stop(); clearInterval(uhr); $('#rec').hidden = true; $('#bStopp').hidden = true; $('#bAuf').hidden = false; }
+function fertig() {
+  const dauer = (performance.now() - t0) / 1000, typ = (rec.mimeType || teile[0] && teile[0].type || 'video/mp4').split(';')[0];
+  const blob = new Blob(teile, { type: typ });
+  aufnahme = { blob, url: URL.createObjectURL(blob), dauer, typ, ext: typ.indexOf('webm') >= 0 ? 'webm' : 'mp4' };
+  /* Schnitt vorbelegen: Anfang 0,4 s (Fingertipp), Ende 0,4 s vor Schluss */
+  const v = $('#von'), b = $('#bis'); v.max = b.max = dauer.toFixed(1); v.value = Math.min(0.4, dauer / 4).toFixed(1); b.value = Math.max(+v.value + 0.5, dauer - 0.4).toFixed(1);
+  schnittText(); pruefModus(true); zeige();
+  melde('info', 'Aufnahme: ' + dauer.toFixed(1).replace('.', ',') + ' s, ' + (blob.size / 1048576).toFixed(1).replace('.', ',') + ' MB. Anfang und Ende einstellen, dann hochladen.');
+}
+function pruefModus(an) {
+  document.body.classList.toggle('pruefen', an);
+  $('#schnitt').hidden = !an; $('#leistePruef').hidden = !an; $('#leisteAuf').hidden = an;
+  const av = $('#ansehen'); av.hidden = !an; cv.hidden = an; $('#hilfe').hidden = an; $('#bKamera').hidden = an;
+  if (an) { av.src = aufnahme.url; av.muted = true; av.currentTime = +$('#von').value; } else { av.pause(); av.removeAttribute('src'); }
+}
+function verwerfen() { if (aufnahme) URL.revokeObjectURL(aufnahme.url); aufnahme = null; pruefModus(false); }
+function schnittText() {
+  const v = $('#von'), b = $('#bis');
+  if (+b.value - +v.value < 0.5) { if (document.activeElement === v) v.value = Math.max(0, +b.value - 0.5); else b.value = Math.min(+b.max, +v.value + 0.5); }
+  $('#vonW').textContent = (+v.value).toFixed(1).replace('.', ',') + ' s'; $('#bisW').textContent = (+b.value).toFixed(1).replace('.', ',') + ' s';
+}
+let probeUhr = null;
+function probe() {
+  const av = $('#ansehen'), von = +$('#von').value, bis = +$('#bis').value;
+  clearInterval(probeUhr); av.currentTime = von; av.play();
+  probeUhr = setInterval(() => { if (av.currentTime >= bis || av.ended) { av.pause(); clearInterval(probeUhr); } }, 50);
+}
+
+/* ---------------- Hochladen (GitHub) ---------------- */
+const b64text = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
+const textb64 = s => btoa(unescape(encodeURIComponent(s)));
+const blobb64 = b => new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = nein; r.readAsDataURL(b); });
+async function gh(art, pfad, body) {
+  const r = await fetch('https://api.github.com/repos/' + repo + '/contents/' + pfad.split('/').map(encodeURIComponent).join('/'), {
+    method: art, headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined });
+  if (art === 'GET' && r.status === 404) return null;
+  if (!r.ok) { let t = ''; try { t = (await r.json()).message; } catch (e) {} throw new Error('GitHub ' + r.status + (t ? ': ' + t : '')); }
+  return r.json();
+}
+async function hochladen() {
+  if (!aufnahme) return;
+  if (!token) { melde('schlecht', 'Zuerst in den Einstellungen den Zugangsschlüssel eintragen.'); $('#einst').hidden = false; return; }
+  const s = schritte[n], datei = s.key + '.' + aufnahme.ext, pfad = praes.id + '/' + datei;
+  $('#bHoch').disabled = true; melde('info', 'Lade hoch …');
+  try {
+    const alt = await gh('GET', pfad);
+    await gh('PUT', pfad, { message: 'Gebärdenvideo ' + praes.id + ' ' + s.key, content: await blobb64(aufnahme.blob), ...(alt ? { sha: alt.sha } : {}) });
+    /* liste.json: Schnitt und Datei eintragen (bei gleichzeitiger Änderung einmal neu versuchen) */
+    for (let versuch = 0; versuch < 3; versuch++) {
+      const l = await gh('GET', praes.id + '/liste.json');
+      const daten = l ? JSON.parse(b64text(l.content)) : { praesentation: praes.id, titel: praes.titel, clips: {} };
+      daten.clips = daten.clips || {};
+      daten.clips[s.key] = { datei, von: +(+$('#von').value).toFixed(2), bis: +(+$('#bis').value).toFixed(2), stand: Date.now() };
+      try { await gh('PUT', praes.id + '/liste.json', { message: 'Liste ' + praes.id + ': ' + s.key, content: textb64(JSON.stringify(daten, null, 2)), ...(l ? { sha: l.sha } : {}) }); clips = daten.clips; break; }
+      catch (e) { if (!/409|422/.test(e.message) || versuch === 2) throw e; }
+    }
+    verwerfen(); melde('gut', 'Hochgeladen: Seite ' + s.seite + ', Schritt ' + (s.j + 1) + '. Es kann 1 bis 2 Minuten dauern, bis es in der Präsentation erscheint.');
+    zeige(); if (n < schritte.length - 1) setTimeout(() => { n++; zeige(); }, 900);
+  } catch (e) { melde('schlecht', 'Hochladen fehlgeschlagen: ' + (e.message || e)); }
+  $('#bHoch').disabled = false;
+}
+
+/* ---------------- Stimme ---------------- */
+const stimme = new Audio();
+function stimmeSpielen() { const s = schritte[n]; if (!s || !s.ton) return; stimme.src = s.ton; stimme.play().catch(() => {}); }
+
+/* ---------------- Knöpfe ---------------- */
+$('#bStart').addEventListener('click', kameraStart);
+$('#bKamera').addEventListener('click', () => { vorne = !vorne; kameraStart(); });
+$('#bAuf').addEventListener('click', aufnehmen); $('#bStopp').addEventListener('click', stoppen);
+$('#bNochmal').addEventListener('click', () => { verwerfen(); zeige(); melde('', ''); });
+$('#bProbe').addEventListener('click', probe); $('#bHoch').addEventListener('click', hochladen);
+$('#bStimme').addEventListener('click', stimmeSpielen);
+$('#bVor').addEventListener('click', () => geh(n - 1)); $('#bNach').addEventListener('click', () => geh(n + 1));
+$('#von').addEventListener('input', () => { schnittText(); $('#ansehen').currentTime = +$('#von').value; });
+$('#bis').addEventListener('input', () => { schnittText(); $('#ansehen').currentTime = +$('#bis').value; });
+$('#wahl').addEventListener('change', e => { if (aufnahme && !confirm('Die Aufnahme ist noch nicht hochgeladen. Trotzdem wechseln?')) return; verwerfen(); ladePraes(+e.target.value); });
+$('#bEinst').addEventListener('click', () => { $('#eRepo').value = repo; $('#eToken').value = token; $('#einst').hidden = false; });
+$('#eZu').addEventListener('click', () => { $('#einst').hidden = true; });
+$('#eOk').addEventListener('click', () => { repo = $('#eRepo').value.trim() || repo; token = $('#eToken').value.trim(); sp.set('repo', repo); sp.set('token', token); $('#einst').hidden = true; ladeListe(); });
+
+window.AUFNAHME = { zustand: () => ({ repo, token: !!token, praes: praes && praes.id, n, schritte: schritte.length, clips: Object.keys(clips), aufnahme: aufnahme && { dauer: aufnahme.dauer, groesse: aufnahme.blob.size, typ: aufnahme.typ } }) };
+if (TEST) kameraStart();
+ladeListe();
+})();
+</script>
+</body>
+</html>
