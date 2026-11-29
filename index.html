@@ -8,63 +8,95 @@
 <title>RWB Gebärden-Aufnahme</title>
 <style>
 :root {
-  --rwb: #C80046; --rwb-d: #9C0038; --rwb-h: #FBE8EE;
+  --rwb: #C80046; --rwb-d: #9C0038; --rwb-h: #FBE8EE; --rwb-m: #F0B4C8;
   --tinte: #1B1C20; --grau1: #4E525A; --grau2: #7E828B; --grau3: #C6C8CE; --linie: #E3E1DC;
-  --grund: #F2F1EE; --flaeche: #F7F6F3; --gruen: #17803F; --gruen-h: #E2F4E8; --rot: #C62828; --rot-h: #FDE9E9; --gelb-h: #FFF3CC;
+  --grund: #F2F1EE; --flaeche: #F7F6F3; --gruen: #17803F; --gruen-h: #E2F4E8; --gelb: #B07D00; --gelb-h: #FFF3CC; --rot: #C62828;
+  --s1: #1A5FD0; --s2: #C25700; --s3: #17803F; --s4: #6A3FC8; --s5: #007E8A; --s6: #C80046; --s7: #7A5600; --s8: #4E525A;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--grund); color: var(--tinte); font-family: -apple-system, system-ui, 'Segoe UI', Arial, sans-serif; overflow: hidden; }
 button { font: inherit; cursor: pointer; color: inherit; }
 [hidden] { display: none !important; }
+svg.i { width: 20px; height: 20px; flex: none; }
 
-/* Aufbau: links Kamera (Quadrat), rechts Text und Bedienung */
-#app { position: fixed; inset: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px;
-  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
-.links { height: 100%; aspect-ratio: 1 / 1; max-width: 62vw; position: relative; border-radius: 20px; overflow: hidden; background: #111; align-self: center; max-height: 100%; }
-.links canvas, .links video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* ---------- Grundaufbau: Kopf, Reiter, Hauptbereich ---------- */
+#app { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+.kopf { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.kopf .marke { font-weight: 800; color: var(--rwb); font-size: 20px; letter-spacing: -.5px; }
+.kopf select { flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 12px; padding: 0 12px; background: #fff; font: inherit; font-size: 15px; font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--linie); }
+.rund { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linie); display: grid; place-items: center; color: var(--grau1); }
+.alle { height: 40px; border: 0; border-radius: 20px; padding: 0 14px; background: var(--gelb-h); color: #5B4100; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* Reiter: ein Reiter = ein Video */
+.reiter { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.reiter::-webkit-scrollbar { display: none; }
+.reiter button { flex: none; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 8px; border: 0; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linie); font-weight: 700; font-size: 15px; color: var(--grau1); }
+.reiter .nr { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 13px; background: #ECEAE5; }
+.reiter .punkt { width: 10px; height: 10px; border-radius: 50%; background: var(--grau3); }
+.reiter button.auf .punkt { background: #E0A800; } .reiter button.hoch .punkt { background: var(--gruen); }
+.reiter button.ist { background: var(--tinte); color: #fff; box-shadow: none; }
+.reiter button.ist .nr { background: rgba(255,255,255,.18); }
+
+.haupt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; min-height: 0; }
+/* Kamera / Video: immer quadratisch, genau der Ausschnitt der Schüler */
+.kamera { position: relative; height: 100%; aspect-ratio: 1 / 1; max-width: min(56vw, 760px); border-radius: 22px; overflow: hidden; background: #111; align-self: start; }
+.kamera canvas, .kamera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 #vorschau.spiegel { transform: scaleX(-1); }
-.hinweis-kamera { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: #fff; font-size: 17px; background: #26272c; }
-.hinweis-kamera button { border: 0; border-radius: 22px; padding: 10px 20px; background: var(--rwb); color: #fff; font-weight: 700; }
-.rec { position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 14px; background: rgba(0,0,0,.55); color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kamera .start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: #fff; font-size: 16px; background: #26272c; }
+.kamera .start button { border: 0; border-radius: 22px; padding: 11px 22px; background: var(--rwb); color: #fff; font-weight: 700; font-size: 17px; }
+.rec { position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 14px; background: rgba(0,0,0,.6); color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rec i { width: 12px; height: 12px; border-radius: 50%; background: #ff3b3b; animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: .25; } }
 .zaehler { position: absolute; inset: 0; display: grid; place-items: center; font-size: 140px; font-weight: 800; color: #fff; text-shadow: 0 4px 30px rgba(0,0,0,.5); background: rgba(0,0,0,.25); }
-.rahmen-hilfe { position: absolute; inset: 0; pointer-events: none; }
-.rahmen-hilfe::before, .rahmen-hilfe::after { content: ""; position: absolute; top: 8%; bottom: 8%; width: 2px; background: rgba(255,255,255,.28); }
-.rahmen-hilfe::before { left: 12%; } .rahmen-hilfe::after { right: 12%; }
-.kamera-wechsel { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; display: grid; place-items: center; }
-.kamera-wechsel svg { width: 24px; height: 24px; }
+.hilfe::before, .hilfe::after { content: ""; position: absolute; top: 6%; bottom: 6%; width: 2px; background: rgba(255,255,255,.25); pointer-events: none; }
+.hilfe::before { left: 10%; } .hilfe::after { right: 10%; }
+.wechsel { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; display: grid; place-items: center; }
+.schild { position: absolute; left: 12px; bottom: 12px; padding: 5px 11px; border-radius: 10px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; font-weight: 700; }
 
-.rechts { min-width: 0; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-.kopf { display: flex; align-items: center; gap: 10px; }
-.kopf select { flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 12px; padding: 0 12px; background: #fff; font: inherit; font-size: 15px; font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--linie); }
-.rund { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linie); display: grid; place-items: center; color: var(--grau1); }
-.rund svg { width: 21px; height: 21px; }
-.schrittzeile { display: flex; align-items: center; gap: 8px; }
-.schrittzeile .wo { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--rwb); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.status { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 10px; background: #ECEAE5; color: var(--grau1); white-space: nowrap; }
-.status.auf { background: var(--gelb-h); color: #6B4C00; } .status.hoch { background: var(--gruen-h); color: var(--gruen); }
-.text { flex: 1; min-height: 0; overflow: auto; background: #fff; border-radius: 18px; padding: 16px 18px; font-size: clamp(19px, 3.2vh + 6px, 30px); line-height: 1.35; }
-.text i { font-family: 'Times New Roman', serif; }
-.text sup, .text sub { font-size: .68em; line-height: 0; }
-.punkte { display: flex; gap: 5px; flex-wrap: wrap; }
-.punkte button { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 4px; background: var(--grau3); }
-.punkte button.hoch { background: var(--gruen); } .punkte button.auf { background: #E0A800; }
-.punkte button.ist { outline: 2.5px solid var(--tinte); outline-offset: 1px; }
-.leiste { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.kn { height: 46px; padding: 0 16px; border: 0; border-radius: 23px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linie); font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; gap: 8px; }
-.kn svg { width: 19px; height: 19px; }
+/* ---------- rechte Seite: Texte des Reiters und Bedienung ---------- */
+.panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.titel { display: flex; align-items: center; gap: 10px; }
+.titel h1 { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { font-size: 13px; font-weight: 700; padding: 5px 11px; border-radius: 10px; background: #ECEAE5; color: var(--grau1); white-space: nowrap; }
+.status.auf { background: var(--gelb-h); color: #5B4100; } .status.hoch { background: var(--gruen-h); color: var(--gruen); }
+.texte { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; scroll-behavior: smooth; }
+.st { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 14px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1.5px transparent; font-size: clamp(17px, 1.6vw + 7px, 25px); line-height: 1.36; transition: background .2s, box-shadow .2s, opacity .2s; }
+.st .n { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; font-weight: 800; color: #fff; background: var(--fs, var(--grau2)); margin-top: 1px; }
+.st .zeit { font-size: 13px; font-weight: 700; color: var(--grau2); white-space: nowrap; font-variant-numeric: tabular-nums; padding-top: 6px; }
+.st i { font-family: 'Times New Roman', serif; }
+.st sup, .st sub { font-size: .68em; line-height: 0; }
+.st .ton { border: 0; background: none; color: var(--grau2); padding: 4px; }
+/* beim Aufnehmen: aktueller Text groß hervorgehoben, Erledigtes blass */
+.nimmt .st { opacity: .45; }
+.nimmt .st.jetzt { opacity: 1; background: var(--rwb-h); box-shadow: inset 0 0 0 2.5px var(--rwb); }
+.nimmt .st.fertig { opacity: .3; }
+.bearbeitet .st { cursor: pointer; }
+.bearbeitet .st:hover { box-shadow: inset 0 0 0 1.5px var(--grau3); }
+.bearbeitet .st.spielt { box-shadow: inset 0 0 0 2.5px var(--fs); }
+
+/* Zeitleiste: Abschnitte je Text, Griffe zum Verschieben */
+.leiste-zeit { position: relative; height: 54px; flex: none; margin: 4px 14px 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.leiste-zeit .spur { position: absolute; left: 0; right: 0; top: 14px; height: 26px; border-radius: 8px; background: #E4E2DD; }
+.leiste-zeit .seg { position: absolute; top: 14px; height: 26px; background: var(--fs); opacity: .88; display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 800; overflow: hidden; }
+.leiste-zeit .griff { position: absolute; top: 4px; width: 26px; height: 46px; margin-left: -13px; display: grid; place-items: center; cursor: ew-resize; }
+.leiste-zeit .griff::before { content: ""; width: 6px; height: 46px; border-radius: 3px; background: var(--tinte); box-shadow: 0 0 0 2px #fff; }
+.leiste-zeit .griff.rand::before { background: var(--grau1); }
+.leiste-zeit .kopfz { position: absolute; top: 8px; width: 2px; height: 38px; background: var(--rot); pointer-events: none; }
+.hinweis { font-size: 13.5px; color: var(--grau1); line-height: 1.35; margin: 0 2px; }
+
+.bedien { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex: none; }
+.kn { height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linie); font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .kn:disabled { opacity: .4; }
 .kn.haupt { background: var(--rwb); color: #fff; box-shadow: none; }
-.kn.stopp { background: var(--tinte); color: #fff; box-shadow: none; }
+.kn.dunkel { background: var(--tinte); color: #fff; box-shadow: none; }
 .kn.gruen { background: var(--gruen); color: #fff; box-shadow: none; }
+.kn.gross { height: 58px; padding: 0 26px; font-size: 19px; border-radius: 29px; }
 .luecke { flex: 1; }
-.schnitt { background: #fff; border-radius: 16px; padding: 10px 14px; display: grid; gap: 6px; }
-.schnitt .zeile { display: grid; grid-template-columns: 56px 1fr 52px; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--grau1); }
-.schnitt input[type=range] { width: 100%; accent-color: var(--rwb); height: 30px; }
-.schnitt .wert { font-variant-numeric: tabular-nums; text-align: right; }
-.meldung { min-height: 20px; font-size: 14px; font-weight: 700; }
+.meldung { min-height: 18px; font-size: 14px; font-weight: 700; flex: none; }
 .meldung.gut { color: var(--gruen); } .meldung.schlecht { color: var(--rot); } .meldung.info { color: var(--grau1); }
+.tasten { font-size: 12.5px; color: var(--grau2); }
+@media (hover: none) { .tasten { display: none; } }   /* Tastenhinweise nur am Mac / PC */
 
 /* Einstellungen */
 .fenster { position: fixed; inset: 0; z-index: 20; background: rgba(27,28,32,.5); display: grid; place-items: center; padding: 14px; }
@@ -72,12 +104,23 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .blatt h2 { margin: 0 0 4px; font-size: 22px; } .blatt p { margin: 6px 0 12px; font-size: 14.5px; color: var(--grau1); line-height: 1.4; }
 .blatt label { display: block; font-size: 13px; font-weight: 700; color: var(--grau1); margin: 10px 0 4px; }
 .blatt input { width: 100%; height: 42px; border: 0; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 16px; background: var(--flaeche); box-shadow: inset 0 0 0 1.5px var(--linie); }
-.blatt .leiste { margin-top: 16px; justify-content: flex-end; }
-/* Beim Prüfen und Schneiden: weniger Text, damit alles auf einen Handybildschirm passt */
-body.pruefen .punkte { display: none; }
-body.pruefen .text { font-size: 17px; flex: 0 1 auto; max-height: 30vh; }
+.blatt .bedien { margin-top: 16px; justify-content: flex-end; }
+
+/* iPad hochkant, schmale Fenster am Mac: Kamera oben, Texte darunter */
+@media (orientation: portrait), (max-aspect-ratio: 1/1) {
+  .haupt { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .kamera { height: auto; width: min(100%, 46vh); max-width: none; justify-self: center; }
+}
+/* Handy hochkant: bitte drehen */
 .drehen { display: none; position: fixed; inset: 0; z-index: 30; background: var(--tinte); color: #fff; place-items: center; text-align: center; padding: 30px; font-size: 20px; line-height: 1.4; }
-@media (orientation: portrait) and (max-width: 700px) { .drehen { display: grid; } }
+@media (orientation: portrait) and (max-width: 600px) { .drehen { display: grid; } }
+/* kleine Höhe (Handy quer): kompakter */
+@media (max-height: 460px) {
+  #app { gap: 6px; } .kopf .marke { display: none; } .reiter button { height: 34px; font-size: 14px; } .titel h1 { font-size: 17px; }
+  .st { padding: 8px 10px; gap: 10px; grid-template-columns: 28px minmax(0, 1fr) auto; font-size: 16px; } .st .n { width: 28px; height: 28px; font-size: 14px; }
+  .kn { height: 42px; padding: 0 14px; font-size: 15px; } .kn.gross { height: 46px; font-size: 16px; padding: 0 18px; } .tasten { display: none; }
+  .hinweis { display: none; } .leiste-zeit { height: 46px; } .bearbeitet .st { font-size: 15px; padding: 6px 10px; }
+}
 </style>
 </head>
 <body>
@@ -85,65 +128,47 @@ body.pruefen .text { font-size: 17px; flex: 0 1 auto; max-height: 30vh; }
   <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor"/></symbol>
   <symbol id="i-stopp" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
-  <symbol id="i-links" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-rechts" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-weiter" viewBox="0 0 24 24"><path d="M5 12h12m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-hoch" viewBox="0 0 24 24"><path d="M12 19V6m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-stift" viewBox="0 0 24 24"><path d="m4 20 1-4.6L16.2 4.2a1.6 1.6 0 0 1 2.3 0l1.3 1.3a1.6 1.6 0 0 1 0 2.3L8.6 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-neu" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6.5 3v4.5H11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-ton" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor"/><path d="M15.2 9a4.2 4.2 0 0 1 0 6M17.8 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-ton" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor"/><path d="M15.2 9a4.2 4.2 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-zahnrad" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-  <symbol id="i-kamera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 13.5a2.5 2.5 0 0 0 5 0M14.5 13.5a2.5 2.5 0 0 0-5 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="m14 11.5 1 1.2 1-1.2M10 15.5l-1-1.2-1 1.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-kamera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
 <div id="app">
-  <!-- Links: Kamera im Quadrat (genau der Ausschnitt, den die Schüler sehen) -->
-  <div class="links" id="links">
-    <canvas id="vorschau" width="720" height="720"></canvas>
-    <video id="ansehen" playsinline hidden></video>
-    <div class="rahmen-hilfe" id="hilfe"></div>
-    <button class="kamera-wechsel" id="bKamera" type="button" title="Kamera wechseln"><svg><use href="#i-kamera"/></svg></button>
-    <div class="rec" id="rec" hidden><i></i><span id="recZeit">0:00</span></div>
-    <div class="zaehler" id="zaehler" hidden>3</div>
-    <div class="hinweis-kamera" id="kameraHinweis"><b>Kamera</b><span>Tippe auf „Kamera starten“ und erlaube den Zugriff.</span><button type="button" id="bStart">Kamera starten</button></div>
+  <div class="kopf">
+    <span class="marke">rwb.</span>
+    <select id="wahl" aria-label="Präsentation"></select>
+    <button class="alle" id="bAlle" type="button" hidden><svg class="i"><use href="#i-hoch"/></svg><span id="alleText">Alle hochladen</span></button>
+    <button class="rund" id="bEinst" type="button" title="Einstellungen"><svg class="i"><use href="#i-zahnrad"/></svg></button>
   </div>
+  <nav class="reiter" id="reiter" aria-label="Reiter der Präsentation"></nav>
 
-  <!-- Rechts: Präsentation, Schritt, Text, Bedienung -->
-  <div class="rechts">
-    <div class="kopf">
-      <select id="wahl" aria-label="Präsentation"></select>
-      <button class="rund" id="bEinst" type="button" title="Einstellungen"><svg><use href="#i-zahnrad"/></svg></button>
-    </div>
-    <div class="schrittzeile">
-      <button class="rund" id="bVor" type="button" title="Vorheriger Schritt"><svg><use href="#i-links"/></svg></button>
-      <div class="wo" id="wo">–</div>
-      <span class="status" id="status">offen</span>
-      <button class="rund" id="bNach" type="button" title="Nächster Schritt"><svg><use href="#i-rechts"/></svg></button>
-    </div>
-    <div class="punkte" id="punkte"></div>
-    <div class="text" id="text">Wähle oben eine Präsentation.</div>
-
-    <!-- Schnitt: erscheint nach der Aufnahme -->
-    <div class="schnitt" id="schnitt" hidden>
-      <div class="zeile"><span>Anfang</span><input type="range" id="von" min="0" max="10" step="0.1" value="0"><span class="wert" id="vonW">0,0 s</span></div>
-      <div class="zeile"><span>Ende</span><input type="range" id="bis" min="0" max="10" step="0.1" value="10"><span class="wert" id="bisW">10,0 s</span></div>
+  <div class="haupt">
+    <div class="kamera hilfe" id="kamera">
+      <canvas id="vorschau" width="720" height="720"></canvas>
+      <video id="ansehen" playsinline muted hidden></video>
+      <button class="wechsel" id="bWechsel" type="button" title="Kamera wechseln"><svg class="i"><use href="#i-kamera"/></svg></button>
+      <div class="rec" id="rec" hidden><i></i><span id="recZeit">0:00</span></div>
+      <div class="zaehler" id="zaehler" hidden>3</div>
+      <div class="schild" id="schild" hidden>So sehen es die Schüler</div>
+      <div class="start" id="startKamera"><b>Kamera</b><span id="startText">Tippe auf „Kamera starten“ und erlaube den Zugriff.</span><button type="button" id="bKamera">Kamera starten</button></div>
     </div>
 
-    <div class="leiste" id="leisteAuf">
-      <button class="kn" id="bStimme" type="button" hidden><svg><use href="#i-ton"/></svg>Stimme</button>
-      <span class="luecke"></span>
-      <button class="kn haupt" id="bAuf" type="button"><svg><use href="#i-rec"/></svg>Aufnehmen</button>
-      <button class="kn stopp" id="bStopp" type="button" hidden><svg><use href="#i-stopp"/></svg>Stopp</button>
+    <div class="panel" id="panel">
+      <div class="titel"><h1 id="titel">–</h1><span class="status" id="status">offen</span></div>
+      <div class="texte" id="texte"></div>
+      <div class="leiste-zeit" id="zeitleiste" hidden></div>
+      <p class="hinweis" id="zeitHinweis" hidden>Die dunklen Striche trennen die Texte. Ziehe sie an die richtige Stelle. Tippe auf einen Text, um seinen Abschnitt anzusehen.</p>
+      <div class="bedien" id="bedien"></div>
+      <div class="meldung" id="meldung"></div>
     </div>
-    <div class="leiste" id="leistePruef" hidden>
-      <button class="kn" id="bNochmal" type="button"><svg><use href="#i-neu"/></svg>Neu</button>
-      <button class="kn" id="bProbe" type="button"><svg><use href="#i-play"/></svg>Ansehen</button>
-      <span class="luecke"></span>
-      <button class="kn gruen" id="bHoch" type="button"><svg><use href="#i-hoch"/></svg>Hochladen</button>
-    </div>
-    <div class="meldung" id="meldung"></div>
   </div>
 </div>
 
-<!-- Einstellungen -->
 <div class="fenster" id="einst" hidden>
   <div class="blatt">
     <h2>Einstellungen</h2>
@@ -152,24 +177,41 @@ body.pruefen .text { font-size: 17px; flex: 0 1 auto; max-height: 30vh; }
     <input id="eRepo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="OlafKott/rwb-gebaerden">
     <label for="eToken">GitHub-Zugangsschlüssel (Fine-grained Token, nur für dieses Repo)</label>
     <input id="eToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
-    <div class="leiste"><button class="kn" id="eZu" type="button">Abbrechen</button><button class="kn haupt" id="eOk" type="button">Speichern</button></div>
+    <div class="bedien"><button class="kn" id="eZu" type="button">Abbrechen</button><button class="kn haupt" id="eOk" type="button">Speichern</button></div>
   </div>
 </div>
-<div class="drehen">Bitte das Handy quer halten.<br>Die Aufnahme ist für das Querformat gemacht.</div>
+<div class="drehen">Bitte das Handy quer halten.</div>
 
 <script>
 (function () {
 'use strict';
 const $ = s => document.querySelector(s);
-const ZIEL = 720, RATE = 1500000;            /* Ausgabe 720 × 720 px, etwa 1,5 Mbit/s (rund 11 MB pro Minute) */
+const ZIEL = 720, RATE = 1500000;      /* Ausgabe 720 × 720 px, etwa 1,5 Mbit/s (rund 11 MB pro Minute) */
+const FARBEN = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7', '--s8'];
+const TEST = /[?&]test\b/.test(location.search);
 const sp = { get: k => { try { return localStorage.getItem('rwbauf-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('rwbauf-' + k, v); } catch (e) {} } };
 let repo = sp.get('repo') || 'OlafKott/rwb-gebaerden', token = sp.get('token') || '';
 const pagesBasis = () => { const [o, r] = repo.split('/'); return 'https://' + o.toLowerCase() + '.github.io/' + r + '/'; };
-const TEST = /[?&]test\b/.test(location.search);
+const zahl = (v, d = 1) => (+v).toFixed(d).replace('.', ',');
+const icon = n => '<svg class="i"><use href="#i-' + n + '"/></svg>';
+function melde(art, t) { const m = $('#meldung'); m.className = 'meldung ' + art; m.textContent = t; }
 
-/* ---------------- Präsentationen und Schritte ---------------- */
-let liste = [], praes = null, schritte = [], clips = {}, n = 0;
-const klar = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
+/* ================= Zwischenspeicher auf dem Gerät (IndexedDB) =================
+   Aufnahmen bleiben gespeichert, bis sie hochgeladen sind – auch wenn die App geschlossen wird. */
+const speicher = (() => {
+  let db = null; const mem = new Map();
+  const auf = new Promise(ok => { try { const r = indexedDB.open('rwb-aufnahme', 1); r.onupgradeneeded = () => r.result.createObjectStore('aufnahmen', { keyPath: 'k' }); r.onsuccess = () => { db = r.result; ok(); }; r.onerror = () => ok(); } catch (e) { ok(); } });
+  const tx = (art, fn) => auf.then(() => new Promise(ok => { if (!db) return ok(fn(null)); const t = db.transaction('aufnahmen', art), s = t.objectStore('aufnahmen'); const r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => ok(null); }));
+  return {
+    hol: k => db === null ? auf.then(() => db ? tx('readonly', s => s.get(k)) : mem.get(k)) : tx('readonly', s => s.get(k)),
+    setz: v => auf.then(() => db ? tx('readwrite', s => s.put(v)) : mem.set(v.k, v)),
+    weg: k => auf.then(() => db ? tx('readwrite', s => s.delete(k)) : mem.delete(k)),
+    alle: () => auf.then(() => db ? new Promise(ok => { const out = []; const r = db.transaction('aufnahmen').objectStore('aufnahmen').openCursor(); r.onsuccess = () => { const c = r.result; if (c) { out.push(c.value); c.continue(); } else ok(out); }; r.onerror = () => ok(out); }) : [...mem.values()])
+  };
+})();
+
+/* ================= Präsentationen, Reiter, Texte ================= */
+let liste = [], praes = null, seiten = [], remote = { clips: {}, seiten: {} }, lokal = {}, s = 0;
 async function holeText(url) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(url + ': ' + r.status); return r.text(); }
 
 async function ladeListe() {
@@ -177,199 +219,291 @@ async function ladeListe() {
   try { liste = JSON.parse(await holeText(TEST ? 'praesentationen.json' : pagesBasis() + 'praesentationen.json')).praesentationen || []; }
   catch (e) { liste = []; melde('schlecht', 'Liste der Präsentationen nicht gefunden (praesentationen.json im Repo).'); }
   sel.innerHTML = liste.length ? liste.map((p, k) => '<option value="' + k + '">' + p.titel + '</option>').join('') : '<option>Keine Präsentation</option>';
-  const zuletzt = +sp.get('praes') || 0; if (liste[zuletzt]) sel.value = zuletzt;
+  const z = +sp.get('praes') || 0; if (liste[z]) sel.value = z;
   if (liste.length) await ladePraes(+sel.value);
 }
 async function ladePraes(k) {
   praes = liste[k]; if (!praes) return; sp.set('praes', k);
-  $('#text').textContent = 'Lade …';
   try {
-    const url = new URL(praes.url, TEST ? location.href : pagesBasis()).href;
-    const html = await holeText(url);
-    schritte = [];
-    if (/\.json(\?|$)/.test(praes.url)) {
-      /* Schrittliste aus dem Bauskript (…_Sprechtexte.json): [{ id: "3-2", seite: "Normalform", untertitel, text }] */
-      const l = JSON.parse(html), zahl = {};
-      l.forEach(x => { const s = +x.id.split('-')[0]; zahl[s] = (zahl[s] || 0) + 1; });
-      l.forEach(x => { const [s, j] = x.id.split('-').map(Number); schritte.push({ key: x.id, seite: s, tab: x.seite || '', j, anzahl: zahl[s], html: x.untertitel || x.text, ton: null }); });
-    } else {
-      /* ganze Präsentation (HTML): Schritte aus den Sprechtext-Blöcken lesen */
-      const doc = new DOMParser().parseFromString(html, 'text/html');
-      const m = html.match(/window\.AUDIO = (\{[\s\S]*?\});\n/); let audio = {}; try { audio = m ? JSON.parse(m[1]) : {}; } catch (e) {}
-      doc.querySelectorAll('section.seite').forEach((s, p) => {
-        s.querySelectorAll('.ton > p').forEach((q, j) => schritte.push({ key: (p + 1) + '-' + j, seite: p + 1, tab: s.dataset.tab || '', j, anzahl: s.querySelectorAll('.ton > p').length, html: q.innerHTML.trim(), ton: audio[(p + 1) + '-' + j] || null }));
-      });
+    const url = new URL(praes.url, TEST ? location.href : pagesBasis()).href, txt = await holeText(url);
+    const roh = [];
+    if (/\.json(\?|$)/.test(praes.url)) JSON.parse(txt).forEach(x => { const [p, j] = x.id.split('-').map(Number); roh.push({ key: x.id, p, j, tab: x.seite || '', html: x.untertitel || x.text, ton: null }); });
+    else {
+      const doc = new DOMParser().parseFromString(txt, 'text/html'), m = txt.match(/window\.AUDIO = (\{[\s\S]*?\});\n/); let audio = {}; try { audio = m ? JSON.parse(m[1]) : {}; } catch (e) {}
+      doc.querySelectorAll('section.seite').forEach((sec, i) => sec.querySelectorAll('.ton > p').forEach((q, j) => roh.push({ key: (i + 1) + '-' + j, p: i + 1, j, tab: sec.dataset.tab || '', html: q.innerHTML.trim(), ton: audio[(i + 1) + '-' + j] || null })));
     }
-    await ladeClips();
-    n = Math.min(+sp.get('schritt-' + praes.id) || 0, schritte.length - 1); zeige();
-    melde('', '');
-  } catch (e) { $('#text').textContent = 'Die Präsentation konnte nicht geladen werden.'; melde('schlecht', String(e.message || e)); }
+    seiten = []; roh.forEach(x => { let sei = seiten.find(y => y.nr === x.p); if (!sei) { sei = { nr: x.p, tab: x.tab, st: [] }; seiten.push(sei); } sei.st.push(x); });
+    seiten.sort((a, b) => a.nr - b.nr);
+    await ladeRemote(); await ladeLokal();
+    s = Math.min(+sp.get('seite-' + praes.id) || 0, seiten.length - 1);
+    zeigeReiter(); oeffne(s);
+  } catch (e) { $('#texte').textContent = 'Die Präsentation konnte nicht geladen werden.'; melde('schlecht', String(e.message || e)); }
 }
-async function ladeClips() {
-  clips = {};
+async function ladeRemote() {
+  remote = { clips: {}, seiten: {} };
   try {
-    if (token && !TEST) { const d = await gh('GET', praes.id + '/liste.json'); if (d) clips = JSON.parse(b64text(d.content)).clips || {}; }
-    else { clips = JSON.parse(await holeText((TEST ? '' : pagesBasis()) + praes.id + '/liste.json?' + Date.now())).clips || {}; }
-  } catch (e) { clips = {}; }
+    if (token && !TEST) { const d = await gh('GET', praes.id + '/liste.json'); if (d) { remote = JSON.parse(b64text(d.content)); remote._sha = d.sha; } }
+    else remote = JSON.parse(await holeText((TEST ? '' : pagesBasis()) + praes.id + '/liste.json?' + Date.now()));
+  } catch (e) { remote = { clips: {}, seiten: {} }; }
+  remote.clips = remote.clips || {}; remote.seiten = remote.seiten || {};
+}
+async function ladeLokal() { lokal = {}; (await speicher.alle()).forEach(a => { if (a.praes === praes.id) lokal[a.seite] = a; }); }
+
+/* Status eines Reiters: offen / aufgenommen (noch nicht hochgeladen) / hochgeladen */
+const zustandVon = nr => lokal[nr] ? 'auf' : remote.seiten[nr] ? 'hoch' : 'offen';
+const statusText = { offen: 'noch kein Video', auf: 'aufgenommen – noch nicht hochgeladen', hoch: 'hochgeladen ✓' };
+function zeigeReiter() {
+  const r = $('#reiter'); r.innerHTML = '';
+  seiten.forEach((sei, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = zustandVon(sei.nr) + (i === s ? ' ist' : '');
+    b.innerHTML = '<span class="nr">' + sei.nr + '</span><span></span><span class="punkt"></span>'; b.children[1].textContent = sei.tab; b.title = statusText[zustandVon(sei.nr)];
+    b.addEventListener('click', () => wechsle(i)); r.appendChild(b); });
+  const offen = Object.keys(lokal).length; $('#bAlle').hidden = !offen; $('#alleText').textContent = offen === 1 ? '1 Video hochladen' : offen + ' Videos hochladen';
+  const ist = r.querySelector('.ist'); if (ist) ist.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
 
-/* ---------------- Anzeige ---------------- */
-let aufnahme = null;   /* { blob, url, dauer, typ } der letzten Aufnahme dieses Schritts */
-function zeige() {
-  const s = schritte[n]; if (!s) return;
-  $('#wo').textContent = 'Seite ' + s.seite + ' · ' + s.tab + ' · Schritt ' + (s.j + 1) + ' von ' + s.anzahl;
-  $('#text').innerHTML = s.html;
-  const st = aufnahme ? 'auf' : clips[s.key] ? 'hoch' : '';
-  const el = $('#status'); el.className = 'status ' + st; el.textContent = st === 'auf' ? 'aufgenommen' : st === 'hoch' ? 'hochgeladen ✓' : 'offen';
-  $('#bVor').disabled = n === 0; $('#bNach').disabled = n === schritte.length - 1;
-  $('#bStimme').hidden = !s.ton;
-  $('#punkte').innerHTML = '';
-  schritte.forEach((x, k) => { const b = document.createElement('button'); b.type = 'button'; b.title = 'Seite ' + x.seite + ', Schritt ' + (x.j + 1);
-    b.className = (k === n ? 'ist ' : '') + (clips[x.key] ? 'hoch' : ''); b.addEventListener('click', () => geh(k)); $('#punkte').appendChild(b); });
-  sp.set('schritt-' + praes.id, n);
+/* ================= Ansicht eines Reiters ================= */
+let modus = 'bereit';       /* bereit | zaehlt | nimmt | bearbeiten */
+let grenzen = [], dauer = 0, aktiv = 0, quelle = null;   /* Bearbeiten: Grenzen der Texte (von, …, bis) */
+function wechsle(i) {
+  if (modus === 'nimmt' || modus === 'zaehlt') return;
+  if (modus === 'bearbeiten' && geaendert && !confirm('Die Änderungen an den Markierungen sind noch nicht gespeichert. Trotzdem wechseln?')) return;
+  oeffne(i);
 }
-function geh(k) {
-  if (aufnahme && !confirm('Die Aufnahme ist noch nicht hochgeladen. Trotzdem wechseln?')) return;
-  verwerfen(); n = Math.max(0, Math.min(schritte.length - 1, k)); zeige();
+function oeffne(i) {
+  s = i; sp.set('seite-' + praes.id, i); geaendert = false;
+  setzeModus('bereit'); zeigeReiter();
 }
-function melde(art, t) { const m = $('#meldung'); m.className = 'meldung ' + art; m.textContent = t; }
+function zeigeTexte() {
+  const sei = seiten[s]; if (!sei) return; const box = $('#texte'); box.innerHTML = '';
+  sei.st.forEach((x, k) => {
+    const d = document.createElement('div'); d.className = 'st'; d.style.setProperty('--fs', 'var(' + FARBEN[k % FARBEN.length] + ')');
+    d.innerHTML = '<span class="n">' + (k + 1) + '</span><span class="tx"></span><span class="zeit"></span>';
+    d.querySelector('.tx').innerHTML = x.html;
+    if (x.ton) { const b = document.createElement('button'); b.className = 'ton'; b.type = 'button'; b.title = 'Stimme anhören'; b.innerHTML = icon('ton'); b.addEventListener('click', e => { e.stopPropagation(); stimme.src = x.ton; stimme.play().catch(() => {}); }); d.querySelector('.zeit').appendChild(b); }
+    d.addEventListener('click', () => { if (modus === 'bearbeiten') spieleAbschnitt(k); });
+    box.appendChild(d);
+  });
+  $('#titel').textContent = 'Reiter ' + sei.nr + ' · ' + sei.tab;
+  const z = zustandVon(sei.nr), st = $('#status'); st.className = 'status ' + z; st.textContent = statusText[z];
+}
+function setzeModus(m) {
+  modus = m; const p = $('#panel'); p.classList.toggle('nimmt', m === 'nimmt' || m === 'zaehlt'); p.classList.toggle('bearbeitet', m === 'bearbeiten');
+  $('#zeitleiste').hidden = m !== 'bearbeiten'; $('#zeitHinweis').hidden = m !== 'bearbeiten';
+  const av = $('#ansehen'); av.hidden = m !== 'bearbeiten'; $('#vorschau').hidden = m === 'bearbeiten'; $('#schild').hidden = m !== 'bearbeiten';
+  $('#bWechsel').hidden = m !== 'bereit'; $('#kamera').classList.toggle('hilfe', m !== 'bearbeiten');
+  if (m !== 'bearbeiten') { av.pause(); }
+  zeigeTexte(); zeigeBedienung();
+  if (m === 'bearbeiten') zeichneLeiste();
+}
+function zeigeBedienung() {
+  const b = $('#bedien'), sei = seiten[s]; b.innerHTML = ''; const z = sei ? zustandVon(sei.nr) : 'offen';
+  const knopf = (txt, ic, cls, fn, id) => { const k = document.createElement('button'); k.type = 'button'; k.className = 'kn ' + (cls || ''); k.innerHTML = (ic ? icon(ic) : '') + '<span>' + txt + '</span>'; if (id) k.id = id; k.addEventListener('click', fn); b.appendChild(k); return k; };
+  const luecke = () => { const l = document.createElement('span'); l.className = 'luecke'; b.appendChild(l); };
+  if (modus === 'bereit') {
+    if (z !== 'offen') knopf('Bearbeiten', 'stift', '', bearbeiten);
+    luecke();
+    const t = document.createElement('span'); t.className = 'tasten'; t.textContent = 'Am Mac: Leertaste'; b.appendChild(t);
+    knopf(z === 'offen' ? 'Aufnehmen' : 'Neu aufnehmen', 'rec', 'haupt gross', aufnehmen, 'bAuf');
+  } else if (modus === 'zaehlt') {
+    luecke(); knopf('Abbrechen', '', '', abbrechen);
+  } else if (modus === 'nimmt') {
+    knopf('Stopp', 'stopp', 'dunkel', stoppen);
+    luecke();
+    const t = document.createElement('span'); t.className = 'tasten'; t.textContent = 'Leertaste: weiter · Enter: Stopp'; b.appendChild(t);
+    const letzter = aktiv >= sei.st.length - 1;
+    knopf(letzter ? 'Fertig' : 'Weiter zu Text ' + (aktiv + 2), letzter ? 'stopp' : 'weiter', 'haupt gross', letzter ? stoppen : weiterText, 'bWeiter');
+  } else if (modus === 'bearbeiten') {
+    knopf('Zurück', 'zurueck', '', () => { if (geaendert && !confirm('Änderungen verwerfen?')) return; oeffne(s); });
+    knopf('Ansehen', 'play', '', () => spieleAbschnitt(-1));
+    luecke();
+    const neu = !!lokal[sei.nr];
+    knopf(neu ? 'Hochladen' : 'Speichern', neu ? 'hoch' : 'stift', 'gruen gross', speichern, 'bSpeichern').disabled = !neu && !geaendert;
+  }
+}
 
-/* ---------------- Kamera ---------------- */
-const cv = $('#vorschau'), g = cv.getContext('2d'), quelle = document.createElement('video');
-quelle.muted = true; quelle.playsInline = true; quelle.setAttribute('playsinline', '');
+/* ================= Kamera ================= */
+const cv = $('#vorschau'), g = cv.getContext('2d'), cam = document.createElement('video');
+cam.muted = true; cam.playsInline = true; cam.setAttribute('playsinline', '');
 let strom = null, vorne = true, testbild = false;
 async function kameraStart() {
   if (strom) strom.getTracks().forEach(t => t.stop());
   try {
     strom = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: vorne ? 'user' : 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } });
-    quelle.srcObject = strom; await quelle.play(); testbild = false;
+    cam.srcObject = strom; await cam.play(); testbild = false;
   } catch (e) {
-    if (!TEST) { $('#kameraHinweis').hidden = false; $('#kameraHinweis span').textContent = 'Kein Zugriff auf die Kamera (' + (e.name || e) + '). Bitte in den Einstellungen von Safari erlauben.'; return; }
-    testbild = true;   /* Testbetrieb ohne Kamera: bewegtes Testbild */
+    if (!TEST) { $('#startKamera').hidden = false; $('#startText').textContent = 'Kein Zugriff auf die Kamera (' + (e.name || e) + '). Bitte den Kamerazugriff für diese Seite im Browser erlauben.'; return false; }
+    testbild = true;
   }
-  $('#kameraHinweis').hidden = true; cv.classList.toggle('spiegel', vorne && !testbild);
+  $('#startKamera').hidden = true; cv.classList.toggle('spiegel', vorne && !testbild); return true;
 }
-/* Jedes Bild: die Mitte als Quadrat ausschneiden. Die Aufnahme ist nicht gespiegelt (so sehen es die Schüler). */
-(function male() {
+(function male() {   /* die Mitte als Quadrat; die Aufnahme ist nicht gespiegelt (so sehen es die Schüler) */
   if (testbild) {
-    const t = performance.now() / 1000; g.fillStyle = '#e9e4da'; g.fillRect(0, 0, ZIEL, ZIEL);
-    g.strokeStyle = '#222'; g.lineWidth = 16; g.lineCap = 'round'; const a = Math.sin(t * 3) * 60;
+    const t = performance.now() / 1000, a = Math.sin(t * 3) * 60; g.fillStyle = '#e9e4da'; g.fillRect(0, 0, ZIEL, ZIEL);
+    g.strokeStyle = '#222'; g.lineWidth = 16; g.lineCap = 'round';
     g.beginPath(); g.arc(360, 200, 60, 0, 7); g.stroke(); g.beginPath(); g.moveTo(360, 260); g.lineTo(360, 520);
     g.moveTo(360, 320); g.lineTo(200, 260 - a); g.moveTo(360, 320); g.lineTo(520, 260 + a); g.moveTo(360, 520); g.lineTo(290, 720); g.moveTo(360, 520); g.lineTo(430, 720); g.stroke();
     g.fillStyle = '#C80046'; g.font = 'bold 36px sans-serif'; g.fillText('Testbild ' + t.toFixed(1), 24, 50);
-  } else if (quelle.readyState >= 2) {
-    const vw = quelle.videoWidth, vh = quelle.videoHeight, s = Math.min(vw, vh);
-    g.drawImage(quelle, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, ZIEL, ZIEL);
-  }
+  } else if (cam.readyState >= 2) { const vw = cam.videoWidth, vh = cam.videoHeight, q = Math.min(vw, vh); g.drawImage(cam, (vw - q) / 2, (vh - q) / 2, q, q, 0, 0, ZIEL, ZIEL); }
   requestAnimationFrame(male);
 })();
 
-/* ---------------- Aufnehmen ---------------- */
-let rec = null, teile = [], t0 = 0, uhr = null;
-function typWahl() {
-  const k = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
-  for (const t of k) { if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) return t; }
-  return '';
-}
+/* ================= Aufnehmen: ein Video pro Reiter, „Weiter“ markiert den nächsten Text ================= */
+let rec = null, teile = [], t0 = 0, uhr = null, marken = [], abbruch = false;
+function typWahl() { for (const t of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) { if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) return t; } return ''; }
 async function aufnehmen() {
-  if (!strom && !testbild) { await kameraStart(); if (!strom && !testbild) return; }
-  verwerfen(); $('#bAuf').disabled = true;
+  if (!strom && !testbild) { if (!(await kameraStart())) return; }
+  if (zustandVon(seiten[s].nr) !== 'offen' && !confirm('Für diesen Reiter gibt es schon ein Video. Neu aufnehmen?')) return;
+  abbruch = false; aktiv = 0; setzeModus('zaehlt'); markiereText();
   const z = $('#zaehler'); z.hidden = false;
-  for (const k of [3, 2, 1]) { z.textContent = k; await new Promise(r => setTimeout(r, 800)); }
+  for (const k of [3, 2, 1]) { z.textContent = k; await new Promise(r => setTimeout(r, 800)); if (abbruch) { z.hidden = true; setzeModus('bereit'); return; } }
   z.hidden = true;
   const typ = typWahl(), st = cv.captureStream(30);
   try { rec = new MediaRecorder(st, typ ? { mimeType: typ, videoBitsPerSecond: RATE } : { videoBitsPerSecond: RATE }); }
-  catch (e) { melde('schlecht', 'Aufnahme wird von diesem Browser nicht unterstützt.'); $('#bAuf').disabled = false; return; }
-  teile = []; rec.ondataavailable = e => { if (e.data && e.data.size) teile.push(e.data); };
-  rec.onstop = fertig;
-  rec.start(500); t0 = performance.now();
-  $('#rec').hidden = false; $('#bAuf').hidden = true; $('#bStopp').hidden = false; $('#bAuf').disabled = false;
-  uhr = setInterval(() => { const s = (performance.now() - t0) / 1000; $('#recZeit').textContent = Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }, 250);
+  catch (e) { melde('schlecht', 'Aufnahme wird von diesem Browser nicht unterstützt.'); setzeModus('bereit'); return; }
+  teile = []; marken = []; rec.ondataavailable = e => { if (e.data && e.data.size) teile.push(e.data); }; rec.onstop = fertig;
+  rec.start(500); t0 = performance.now(); setzeModus('nimmt'); markiereText(); $('#rec').hidden = false; melde('', '');
+  uhr = setInterval(() => { const q = (performance.now() - t0) / 1000; $('#recZeit').textContent = Math.floor(q / 60) + ':' + String(Math.floor(q % 60)).padStart(2, '0'); }, 250);
 }
-function stoppen() { if (rec && rec.state !== 'inactive') rec.stop(); clearInterval(uhr); $('#rec').hidden = true; $('#bStopp').hidden = true; $('#bAuf').hidden = false; }
-function fertig() {
-  const dauer = (performance.now() - t0) / 1000, typ = (rec.mimeType || teile[0] && teile[0].type || 'video/mp4').split(';')[0];
-  const blob = new Blob(teile, { type: typ });
-  aufnahme = { blob, url: URL.createObjectURL(blob), dauer, typ, ext: typ.indexOf('webm') >= 0 ? 'webm' : 'mp4' };
-  /* Schnitt vorbelegen: Anfang 0,4 s (Fingertipp), Ende 0,4 s vor Schluss */
-  const v = $('#von'), b = $('#bis'); v.max = b.max = dauer.toFixed(1); v.value = Math.min(0.4, dauer / 4).toFixed(1); b.value = Math.max(+v.value + 0.5, dauer - 0.4).toFixed(1);
-  schnittText(); pruefModus(true); zeige();
-  melde('info', 'Aufnahme: ' + dauer.toFixed(1).replace('.', ',') + ' s, ' + (blob.size / 1048576).toFixed(1).replace('.', ',') + ' MB. Anfang und Ende einstellen, dann hochladen.');
-}
-function pruefModus(an) {
-  document.body.classList.toggle('pruefen', an);
-  $('#schnitt').hidden = !an; $('#leistePruef').hidden = !an; $('#leisteAuf').hidden = an;
-  const av = $('#ansehen'); av.hidden = !an; cv.hidden = an; $('#hilfe').hidden = an; $('#bKamera').hidden = an;
-  if (an) { av.src = aufnahme.url; av.muted = true; av.currentTime = +$('#von').value; } else { av.pause(); av.removeAttribute('src'); }
-}
-function verwerfen() { if (aufnahme) URL.revokeObjectURL(aufnahme.url); aufnahme = null; pruefModus(false); }
-function schnittText() {
-  const v = $('#von'), b = $('#bis');
-  if (+b.value - +v.value < 0.5) { if (document.activeElement === v) v.value = Math.max(0, +b.value - 0.5); else b.value = Math.min(+b.max, +v.value + 0.5); }
-  $('#vonW').textContent = (+v.value).toFixed(1).replace('.', ',') + ' s'; $('#bisW').textContent = (+b.value).toFixed(1).replace('.', ',') + ' s';
-}
-let probeUhr = null;
-function probe() {
-  const av = $('#ansehen'), von = +$('#von').value, bis = +$('#bis').value;
-  clearInterval(probeUhr); av.currentTime = von; av.play();
-  probeUhr = setInterval(() => { if (av.currentTime >= bis || av.ended) { av.pause(); clearInterval(probeUhr); } }, 50);
+function abbrechen() { abbruch = true; }
+function markiereText() { document.querySelectorAll('#texte .st').forEach((d, k) => { d.classList.toggle('jetzt', k === aktiv); d.classList.toggle('fertig', k < aktiv); }); const j = document.querySelectorAll('#texte .st')[aktiv]; if (j) j.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+function weiterText() { if (modus !== 'nimmt' || aktiv >= seiten[s].st.length - 1) return; marken.push((performance.now() - t0) / 1000); aktiv++; markiereText(); zeigeBedienung(); }
+function stoppen() { if (modus !== 'nimmt') return; dauer = (performance.now() - t0) / 1000; clearInterval(uhr); $('#rec').hidden = true; if (rec && rec.state !== 'inactive') rec.stop(); }
+async function fertig() {
+  const typ = (rec.mimeType || (teile[0] && teile[0].type) || 'video/mp4').split(';')[0], blob = new Blob(teile, { type: typ }), sei = seiten[s];
+  /* Grenzen: Anfang 0,4 s (Fingertipp), dann die Weiter-Marken, Ende 0,4 s vor dem Stopp. Fehlende Marken nach Textlänge verteilen. */
+  const n = sei.st.length, von = Math.min(0.4, dauer / 6), bis = Math.max(von + 0.5, dauer - 0.4);
+  const gr = [von, ...marken.filter(m => m > von && m < bis)].slice(0, n);
+  if (gr.length < n) {
+    const ab = gr.length - 1, len = sei.st.slice(ab).map(x => x.html.replace(/<[^>]*>/g, '').length + 10), summe = len.reduce((p, q) => p + q, 0);
+    let t = gr[ab]; const spanne = bis - t;
+    len.slice(0, -1).forEach(l => { t += spanne * l / summe; gr.push(t); });
+  }
+  gr.push(bis);
+  const a = { k: praes.id + '/' + sei.nr, praes: praes.id, seite: sei.nr, blob, typ, ext: typ.indexOf('webm') >= 0 ? 'webm' : 'mp4', dauer, grenzen: gr.map(x => +x.toFixed(2)), zeit: Date.now() };
+  await speicher.setz(a); lokal[sei.nr] = a; zeigeReiter();
+  melde('info', 'Aufnahme gespeichert (' + zahl(dauer) + ' s, ' + zahl(blob.size / 1048576) + ' MB). Prüfe die Markierungen und lade hoch – jetzt oder später.');
+  bearbeiten();
 }
 
-/* ---------------- Hochladen (GitHub) ---------------- */
-const b64text = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
-const textb64 = s => btoa(unescape(encodeURIComponent(s)));
+/* ================= Bearbeiten: Grenzen verschieben, Abschnitte ansehen ================= */
+let geaendert = false, abschnittEnde = null, objektUrl = null;
+async function bearbeiten() {
+  const sei = seiten[s], a = lokal[sei.nr], r = remote.seiten[sei.nr], av = $('#ansehen');
+  if (objektUrl) { URL.revokeObjectURL(objektUrl); objektUrl = null; }
+  if (a) { objektUrl = URL.createObjectURL(a.blob); av.src = objektUrl; grenzen = a.grenzen.slice(); dauer = a.dauer; quelle = 'lokal'; }
+  else if (r) { av.src = (TEST ? '' : pagesBasis()) + praes.id + '/' + r.datei + '?v=' + (r.stand || 0); grenzen = r.grenzen.slice(); dauer = r.dauer || grenzen[grenzen.length - 1] + 0.5; quelle = 'remote'; }
+  else return;
+  geaendert = false; setzeModus('bearbeiten');
+  av.onloadedmetadata = () => { if (isFinite(av.duration) && av.duration > 0) { dauer = av.duration; zeichneLeiste(); } try { av.currentTime = grenzen[0]; } catch (e) {} };
+}
+const prozent = t => (Math.max(0, Math.min(dauer, t)) / dauer * 100) + '%';
+function zeichneLeiste() {
+  const L = $('#zeitleiste'); L.innerHTML = '<div class="spur"></div>';
+  for (let k = 0; k < grenzen.length - 1; k++) {
+    const sg = document.createElement('div'); sg.className = 'seg'; sg.style.left = prozent(grenzen[k]); sg.style.width = 'calc(' + prozent(grenzen[k + 1]) + ' - ' + prozent(grenzen[k]) + ')';
+    sg.style.setProperty('--fs', 'var(' + FARBEN[k % FARBEN.length] + ')'); sg.textContent = k + 1; L.appendChild(sg);
+  }
+  grenzen.forEach((t, k) => { const h = document.createElement('div'); h.className = 'griff' + (k === 0 || k === grenzen.length - 1 ? ' rand' : ''); h.style.left = prozent(t); h.dataset.k = k;
+    h.title = k === 0 ? 'Anfang' : k === grenzen.length - 1 ? 'Ende' : 'Beginn von Text ' + (k + 1); L.appendChild(h); });
+  const kz = document.createElement('div'); kz.className = 'kopfz'; kz.id = 'kopfz'; L.appendChild(kz);
+  document.querySelectorAll('#texte .st').forEach((d, k) => { const z = d.querySelector('.zeit'); const ton = z.querySelector('.ton'); z.textContent = zahl(grenzen[k]) + '–' + zahl(grenzen[k + 1]) + ' s'; if (ton) z.appendChild(ton); });
+}
+/* Griffe ziehen (Maus, Finger, Stift) */
+(function () {
+  const L = $('#zeitleiste'); let zieh = null;
+  L.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.griff'); const r = L.getBoundingClientRect(), t = (e.clientX - r.left) / r.width * dauer;
+    if (h) { zieh = +h.dataset.k; L.setPointerCapture(e.pointerId); e.preventDefault(); }
+    else { const av = $('#ansehen'); abschnittEnde = null; try { av.currentTime = Math.max(0, Math.min(dauer, t)); } catch (x) {} }
+  });
+  L.addEventListener('pointermove', e => {
+    if (zieh == null) return; const r = L.getBoundingClientRect(); let t = (e.clientX - r.left) / r.width * dauer;
+    const min = zieh > 0 ? grenzen[zieh - 1] + 0.3 : 0, max = zieh < grenzen.length - 1 ? grenzen[zieh + 1] - 0.3 : dauer;
+    t = Math.max(min, Math.min(max, t)); grenzen[zieh] = +t.toFixed(2); geaendert = true; zeichneLeiste();
+    const av = $('#ansehen'); av.pause(); try { av.currentTime = t; } catch (x) {}
+    const k = $('#bSpeichern'); if (k) k.disabled = false;
+  });
+  const los = () => {
+    if (zieh != null && quelle === 'lokal') { const a = lokal[seiten[s].nr]; if (a) { a.grenzen = grenzen.slice(); speicher.setz(a); geaendert = false; } }   /* noch nicht hochgeladen: sofort auf dem Gerät sichern */
+    zieh = null;
+  };
+  L.addEventListener('pointerup', los); L.addEventListener('pointercancel', los);
+})();
+function spieleAbschnitt(k) {
+  const av = $('#ansehen'), von = k < 0 ? grenzen[0] : grenzen[k], bis = k < 0 ? grenzen[grenzen.length - 1] : grenzen[k + 1];
+  document.querySelectorAll('#texte .st').forEach((d, j) => d.classList.toggle('spielt', j === k));
+  try { av.currentTime = von; } catch (e) {} abschnittEnde = bis; av.play().catch(() => {});
+}
+setInterval(() => {
+  const av = $('#ansehen'); if (modus !== 'bearbeiten') return; const kz = $('#kopfz'); if (kz) kz.style.left = prozent(av.currentTime);
+  if (abschnittEnde != null && av.currentTime >= abschnittEnde) { av.pause(); abschnittEnde = null; }
+  if (!av.paused) { const k = grenzen.findIndex((g0, j) => j < grenzen.length - 1 && av.currentTime >= g0 && av.currentTime < grenzen[j + 1]); document.querySelectorAll('#texte .st').forEach((d, j) => d.classList.toggle('spielt', j === k)); }
+}, 60);
+
+/* ================= Hochladen und Speichern (GitHub) ================= */
+const b64text = x => decodeURIComponent(escape(atob(x.replace(/\n/g, ''))));
+const textb64 = x => btoa(unescape(encodeURIComponent(x)));
 const blobb64 = b => new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = nein; r.readAsDataURL(b); });
 async function gh(art, pfad, body) {
   const r = await fetch('https://api.github.com/repos/' + repo + '/contents/' + pfad.split('/').map(encodeURIComponent).join('/'), {
-    method: art, headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined });
+    method: art, headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (art === 'GET' && r.status === 404) return null;
   if (!r.ok) { let t = ''; try { t = (await r.json()).message; } catch (e) {} throw new Error('GitHub ' + r.status + (t ? ': ' + t : '')); }
   return r.json();
 }
-async function hochladen() {
-  if (!aufnahme) return;
-  if (!token) { melde('schlecht', 'Zuerst in den Einstellungen den Zugangsschlüssel eintragen.'); $('#einst').hidden = false; return; }
-  const s = schritte[n], datei = s.key + '.' + aufnahme.ext, pfad = praes.id + '/' + datei;
-  $('#bHoch').disabled = true; melde('info', 'Lade hoch …');
+/* liste.json: je Reiter die Grenzen, je Text (Schritt) der Abschnitt im Video – so liest es die Präsentation */
+async function schreibeListe(sei, datei, gr, d) {
+  for (let versuch = 0; versuch < 3; versuch++) {
+    const l = await gh('GET', praes.id + '/liste.json');
+    const daten = l ? JSON.parse(b64text(l.content)) : { praesentation: praes.id, titel: praes.titel };
+    daten.clips = daten.clips || {}; daten.seiten = daten.seiten || {}; const stand = Date.now();
+    daten.seiten[sei.nr] = { datei, grenzen: gr, dauer: +(+d).toFixed(2), stand };
+    Object.keys(daten.clips).forEach(k => { if (+k.split('-')[0] === sei.nr) delete daten.clips[k]; });
+    sei.st.forEach((x, k) => { daten.clips[x.key] = { datei, von: gr[k], bis: gr[k + 1], stand }; });
+    try { await gh('PUT', praes.id + '/liste.json', { message: 'Liste ' + praes.id + ': Reiter ' + sei.nr, content: textb64(JSON.stringify(daten, null, 2)), ...(l ? { sha: l.sha } : {}) }); remote = daten; return; }
+    catch (e) { if (!/409|422/.test(e.message) || versuch === 2) throw e; }
+  }
+}
+async function ladeHoch(sei, a, gr) {
+  const datei = sei.nr + '.' + a.ext, pfad = praes.id + '/' + datei, alt = await gh('GET', pfad);
+  await gh('PUT', pfad, { message: 'Gebärdenvideo ' + praes.id + ' Reiter ' + sei.nr, content: await blobb64(a.blob), ...(alt ? { sha: alt.sha } : {}) });
+  await schreibeListe(sei, datei, gr, a.dauer);
+  await speicher.weg(a.k); delete lokal[sei.nr];
+}
+function brauchtSchluessel() { if (token) return false; melde('schlecht', 'Zuerst unter dem Zahnrad den Zugangsschlüssel eintragen.'); $('#einst').hidden = false; return true; }
+async function speichern() {
+  if (brauchtSchluessel()) return; const sei = seiten[s], a = lokal[sei.nr], k = $('#bSpeichern'); if (k) k.disabled = true;
   try {
-    const alt = await gh('GET', pfad);
-    await gh('PUT', pfad, { message: 'Gebärdenvideo ' + praes.id + ' ' + s.key, content: await blobb64(aufnahme.blob), ...(alt ? { sha: alt.sha } : {}) });
-    /* liste.json: Schnitt und Datei eintragen (bei gleichzeitiger Änderung einmal neu versuchen) */
-    for (let versuch = 0; versuch < 3; versuch++) {
-      const l = await gh('GET', praes.id + '/liste.json');
-      const daten = l ? JSON.parse(b64text(l.content)) : { praesentation: praes.id, titel: praes.titel, clips: {} };
-      daten.clips = daten.clips || {};
-      daten.clips[s.key] = { datei, von: +(+$('#von').value).toFixed(2), bis: +(+$('#bis').value).toFixed(2), stand: Date.now() };
-      try { await gh('PUT', praes.id + '/liste.json', { message: 'Liste ' + praes.id + ': ' + s.key, content: textb64(JSON.stringify(daten, null, 2)), ...(l ? { sha: l.sha } : {}) }); clips = daten.clips; break; }
-      catch (e) { if (!/409|422/.test(e.message) || versuch === 2) throw e; }
-    }
-    verwerfen(); melde('gut', 'Hochgeladen: Seite ' + s.seite + ', Schritt ' + (s.j + 1) + '. Es kann 1 bis 2 Minuten dauern, bis es in der Präsentation erscheint.');
-    zeige(); if (n < schritte.length - 1) setTimeout(() => { n++; zeige(); }, 900);
-  } catch (e) { melde('schlecht', 'Hochladen fehlgeschlagen: ' + (e.message || e)); }
-  $('#bHoch').disabled = false;
+    if (a) { a.grenzen = grenzen.slice(); await speicher.setz(a); melde('info', 'Lade hoch …'); await ladeHoch(sei, a, grenzen.slice()); }
+    else { melde('info', 'Speichere …'); await schreibeListe(sei, remote.seiten[sei.nr].datei, grenzen.slice(), dauer); }
+    geaendert = false; melde('gut', 'Reiter ' + sei.nr + (a ? ' ist hochgeladen' : ': Markierungen gespeichert') + '. Nach 1 bis 2 Minuten ist es in der Präsentation zu sehen.');
+    zeigeReiter(); oeffne(s);
+  } catch (e) { melde('schlecht', 'Hochladen fehlgeschlagen: ' + (e.message || e) + '. Die Aufnahme bleibt auf diesem Gerät gespeichert.'); if (k) k.disabled = false; }
+}
+async function alleHochladen() {
+  if (brauchtSchluessel()) return; const offen = seiten.filter(x => lokal[x.nr]); let ok = 0;
+  for (const sei of offen) { melde('info', 'Lade Reiter ' + sei.nr + ' hoch … (' + (ok + 1) + ' von ' + offen.length + ')'); try { await ladeHoch(sei, lokal[sei.nr], lokal[sei.nr].grenzen); ok++; zeigeReiter(); } catch (e) { melde('schlecht', 'Reiter ' + sei.nr + ': ' + (e.message || e)); return; } }
+  melde('gut', ok + (ok === 1 ? ' Video hochgeladen.' : ' Videos hochgeladen.')); oeffne(s);
 }
 
-/* ---------------- Stimme ---------------- */
+/* ================= Bedienung ================= */
 const stimme = new Audio();
-function stimmeSpielen() { const s = schritte[n]; if (!s || !s.ton) return; stimme.src = s.ton; stimme.play().catch(() => {}); }
-
-/* ---------------- Knöpfe ---------------- */
-$('#bStart').addEventListener('click', kameraStart);
-$('#bKamera').addEventListener('click', () => { vorne = !vorne; kameraStart(); });
-$('#bAuf').addEventListener('click', aufnehmen); $('#bStopp').addEventListener('click', stoppen);
-$('#bNochmal').addEventListener('click', () => { verwerfen(); zeige(); melde('', ''); });
-$('#bProbe').addEventListener('click', probe); $('#bHoch').addEventListener('click', hochladen);
-$('#bStimme').addEventListener('click', stimmeSpielen);
-$('#bVor').addEventListener('click', () => geh(n - 1)); $('#bNach').addEventListener('click', () => geh(n + 1));
-$('#von').addEventListener('input', () => { schnittText(); $('#ansehen').currentTime = +$('#von').value; });
-$('#bis').addEventListener('input', () => { schnittText(); $('#ansehen').currentTime = +$('#bis').value; });
-$('#wahl').addEventListener('change', e => { if (aufnahme && !confirm('Die Aufnahme ist noch nicht hochgeladen. Trotzdem wechseln?')) return; verwerfen(); ladePraes(+e.target.value); });
+$('#bKamera').addEventListener('click', kameraStart);
+$('#bWechsel').addEventListener('click', () => { vorne = !vorne; kameraStart(); });
+$('#bAlle').addEventListener('click', alleHochladen);
+$('#wahl').addEventListener('change', e => { if (modus === 'nimmt') return; ladePraes(+e.target.value); });
 $('#bEinst').addEventListener('click', () => { $('#eRepo').value = repo; $('#eToken').value = token; $('#einst').hidden = false; });
 $('#eZu').addEventListener('click', () => { $('#einst').hidden = true; });
 $('#eOk').addEventListener('click', () => { repo = $('#eRepo').value.trim() || repo; token = $('#eToken').value.trim(); sp.set('repo', repo); sp.set('token', token); $('#einst').hidden = true; ladeListe(); });
+document.addEventListener('keydown', e => {   /* Mac: Leertaste = Aufnehmen bzw. Weiter, Enter/Esc = Stopp */
+  if (e.target.closest('input, select, textarea') || !$('#einst').hidden) return;
+  if (e.key === ' ') { e.preventDefault(); if (modus === 'bereit') aufnehmen(); else if (modus === 'nimmt') { aktiv >= seiten[s].st.length - 1 ? stoppen() : weiterText(); } else if (modus === 'bearbeiten') { const av = $('#ansehen'); av.paused ? spieleAbschnitt(-1) : av.pause(); } }
+  else if ((e.key === 'Enter' || e.key === 'Escape') && modus === 'nimmt') { e.preventDefault(); stoppen(); }
+  else if (e.key === 'Escape' && modus === 'zaehlt') abbrechen();
+});
+window.addEventListener('beforeunload', e => { if (modus === 'nimmt') { e.preventDefault(); e.returnValue = ''; } });
 
-window.AUFNAHME = { zustand: () => ({ repo, token: !!token, praes: praes && praes.id, n, schritte: schritte.length, clips: Object.keys(clips), aufnahme: aufnahme && { dauer: aufnahme.dauer, groesse: aufnahme.blob.size, typ: aufnahme.typ } }) };
+window.AUFNAHME = { zustand: () => ({ repo, token: !!token, praes: praes && praes.id, reiter: s, modus, seiten: seiten.map(x => ({ nr: x.nr, texte: x.st.length, zustand: zustandVon(x.nr) })), grenzen, dauer, lokal: Object.keys(lokal) }) };
 if (TEST) kameraStart();
 ladeListe();
 })();
