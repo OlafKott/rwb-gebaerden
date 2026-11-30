@@ -536,17 +536,22 @@ async function schreibeListe(sei, datei, gr, d) {
     const l = await gh('GET', praes.id + '/liste.json');
     const daten = l ? JSON.parse(b64text(l.content)) : { praesentation: praes.id, titel: praes.titel };
     daten.clips = daten.clips || {}; daten.seiten = daten.seiten || {}; const stand = Date.now();
+    const vorher = daten.seiten[sei.nr] && daten.seiten[sei.nr].datei;   /* bisherige Videodatei dieses Reiters */
     daten.seiten[sei.nr] = { datei, grenzen: gr, dauer: +(+d).toFixed(2), stand };
     Object.keys(daten.clips).forEach(k => { if (+k.split('-')[0] === sei.nr) delete daten.clips[k]; });
     sei.st.forEach((x, k) => { daten.clips[x.key] = { datei, von: gr[k], bis: gr[k + 1], stand }; });
-    try { await gh('PUT', praes.id + '/liste.json', { message: 'Liste ' + praes.id + ': Reiter ' + sei.nr, content: textb64(JSON.stringify(daten, null, 2)), ...(l ? { sha: l.sha } : {}) }); remote = daten; return; }
+    try { await gh('PUT', praes.id + '/liste.json', { message: 'Liste ' + praes.id + ': Reiter ' + sei.nr, content: textb64(JSON.stringify(daten, null, 2)), ...(l ? { sha: l.sha } : {}) }); remote = daten; return vorher; }
     catch (e) { if (!/409|422/.test(e.message) || versuch === 2) throw e; }
   }
 }
 async function ladeHoch(sei, a, gr) {
   const datei = sei.nr + '.' + a.ext, pfad = praes.id + '/' + datei, alt = await gh('GET', pfad);
+  /* Neu aufgenommen: Die Datei wird ersetzt, die Liste bekommt einen neuen Stand – die Präsentation lädt dann automatisch das neue Video. */
   await gh('PUT', pfad, { message: 'Gebärdenvideo ' + praes.id + ' Reiter ' + sei.nr, content: await blobb64(a.blob), ...(alt ? { sha: alt.sha } : {}) });
-  await schreibeListe(sei, datei, gr, a.dauer);
+  const vorher = await schreibeListe(sei, datei, gr, a.dauer);
+  if (vorher && vorher !== datei) {   /* anderes Format als vorher (z. B. .webm statt .mp4): alte Datei löschen, damit kein Speicher verloren geht */
+    try { const o = await gh('GET', praes.id + '/' + vorher); if (o) await gh('DELETE', praes.id + '/' + vorher, { message: 'Altes Gebärdenvideo ' + praes.id + ' Reiter ' + sei.nr + ' entfernt', sha: o.sha }); } catch (e) { /* nicht schlimm: dann bleibt die alte Datei liegen */ }
+  }
   await speicher.weg(a.k); delete lokal[sei.nr];
 }
 function brauchtSchluessel() { if (token) return false; melde('schlecht', 'Zuerst unter dem Zahnrad den Zugangsschlüssel eintragen.'); $('#einst').hidden = false; return true; }
