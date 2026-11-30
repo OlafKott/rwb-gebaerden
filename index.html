@@ -344,7 +344,7 @@ function zeigeBedienung() {
     luecke();
     const letzter = aktiv >= sei.st.length - 1;
     const t = document.createElement('span'); t.className = 'tasten' + (touch ? ' touch' : '');
-    t.textContent = touch ? (letzter ? 'Letzter Text – dann „Fertig“' : 'Auf die Texte tippen: weiter') : 'Leertaste: weiter · Enter: Stopp'; b.appendChild(t);
+    if (touch) t.textContent = letzter ? 'Letzter Text – dann „Fertig“' : 'Auf die Texte tippen: weiter'; else t.innerHTML = '<span>Leertaste: weiter</span><span style="margin-left:1.2em">Enter: Stopp</span>'; b.appendChild(t);
     knopf(letzter ? 'Fertig' : 'Weiter zu Text ' + (aktiv + 2), letzter ? 'stopp' : 'weiter', 'haupt gross', letzter ? stoppen : weiterText, 'bWeiter');
   } else if (modus === 'bearbeiten') {
     knopf('Zurück', 'zurueck', '', () => { if (geaendert && !confirm('Änderungen verwerfen?')) return; oeffne(s); });
